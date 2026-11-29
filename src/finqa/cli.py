@@ -27,6 +27,13 @@ def build_parser() -> argparse.ArgumentParser:
     draft.add_argument(
         "--subset", type=Path, default=None, help="only the IDs in this file (frozen subsets)"
     )
+    draft.add_argument(
+        "--repeat",
+        type=int,
+        default=None,
+        help="variance rerun number (1, 2, 3); adds _rep{n} to the run ID; needs a config "
+        "with llm.cache: false (configs/variance/)",
+    )
 
     verify = sub.add_parser("verify", help="run a verifier over a run's saved drafts")
     verify.add_argument("--run", required=True, help="run ID under runs/")
@@ -36,10 +43,10 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument(
         "--milestone",
         default="all",
-        choices=["all", "m1", "p3", "grid"],
+        choices=["all", "m1", "p3", "grid", "variance"],
         help="all (default): every report; m1: midterm tables; p3: the retrieval x calculator "
         "2 x 2; grid: the retrieval x verification 2 x 3 (coverage, paired tests, flips, cost, "
-        "error types)",
+        "error types); variance: the R1-V0 and R1-V2 reruns without the cache",
     )
     report.add_argument(
         "--scope",
@@ -63,7 +70,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "draft":
             return runner.draft_command(
-                args.config, split=args.split, limit=args.limit, subset=args.subset
+                args.config,
+                split=args.split,
+                limit=args.limit,
+                subset=args.subset,
+                repeat=args.repeat,
             )
         if args.command == "report":
             from finqa.eval import report

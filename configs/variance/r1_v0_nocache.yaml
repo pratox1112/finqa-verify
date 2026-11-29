@@ -1,0 +1,9 @@
+# Variance rerun of R1-V0 (ROADMAP P9.1): the grid's r1_v0 with the response cache off, so
+# each repeat (finqa draft --repeat 1|2|3) reaches the model. Also the V0 verify config.
+# Model settings come unchanged from base.yaml (temperature 0): the spread measured is serving
+# nondeterminism at T=0 (DECISIONS 2026-11-29).
+retrieval:
+  arm: "agentic"
+  calculator: true
+llm:
+  cache: false

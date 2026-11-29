@@ -475,6 +475,7 @@ def test_report_all_runs_every_report_and_lists_refusals(setup, capsys) -> None:
     printed = capsys.readouterr().err
     assert "refused: m1:" in printed and "refused: p3:" in printed
     assert "refused: grid" not in printed
+    assert "refused: variance:" in printed  # no cache-off reruns here
     assert (docs / report_grid.RESULTS_FILE).exists()
     assert not (docs / "RESULTS.md").exists() and not (docs / "RESULTS_P3.md").exists()
 

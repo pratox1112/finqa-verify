@@ -41,6 +41,9 @@ class LLMConfig(_Section):
     requests_per_minute: int | None = Field(default=None, gt=0)  # None = no client-side limit
     tokens_per_minute: int | None = Field(default=None, gt=0)
     cache_dir: str  # on-disk response cache, relative to the repo root
+    # False: no cache reads or writes, so every call reaches the model (variance reruns, P9.1;
+    # configs/variance/). Defaults to on so base.yaml and every other config are unchanged.
+    cache: bool = True
 
 
 class RetrievalConfig(_Section):

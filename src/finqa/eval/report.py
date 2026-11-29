@@ -313,7 +313,7 @@ def default_locate() -> Locate:
     return locate
 
 
-MILESTONES = ("m1", "p3", "grid")
+MILESTONES = ("m1", "p3", "grid", "variance")
 
 
 def report_all(
@@ -397,6 +397,13 @@ def report_command(
             data_dir=data_dir,
             labels=labels,
         )
+    if milestone == "variance":
+        if scope != "full":
+            raise RunRefused("--scope subset is for --milestone m1 only")
+        from finqa.eval.report_variance import report_variance
+
+        questions = questions or {q.question_id: q for q in load_questions("test")}
+        return report_variance(runs_dir, docs_dir, questions, gold, make_judge, data_dir / SUBSET)
     if milestone != "m1":
         raise RunRefused(f"no report for milestone {milestone!r} yet")
     if scope not in SCOPES:

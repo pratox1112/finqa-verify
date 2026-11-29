@@ -58,6 +58,8 @@ def test_questions_follow_the_split(splits: Path):
 
 def test_run_id_format():
     assert runner.make_run_id("r0_v0", CLEAN_MAIN, date(2026, 11, 10)) == "2026-11-10_r0_v0_a1b2c3d"
+    rerun = runner.make_run_id("r1_v0_nocache", CLEAN_MAIN, date(2026, 11, 10), repeat=2)
+    assert rerun == "2026-11-10_r1_v0_nocache_a1b2c3d_rep2"
 
 
 def test_dummy_runs_through_both_stages(tmp_path: Path, splits: Path):
@@ -332,3 +334,117 @@ def test_cli_turns_refusal_into_exit_code(monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setattr(runner, "draft_command", refuse)
     assert cli.main(["draft", "--config", "c.yaml"]) == 2
+
+
+# Variance reruns (ROADMAP P9.1): --repeat with a cache-off config.
+
+NOCACHE = "llm:\n  cache: false\n"
+
+
+def test_repeats_get_their_own_folders(tmp_path: Path, splits: Path):
+    config = tmp_path / "nocache.yaml"
+    config.write_text(NOCACHE)
+    for repeat in (1, 2):
+        runner.draft_command(
+            str(config),
+            split="dev",
+            runs_dir=tmp_path / "runs",
+            splits_path=splits,
+            financebench_path=FIXTURE,
+            git=CLEAN_MAIN,
+            generator=dummies.generate,
+            repeat=repeat,
+        )
+    run_dirs = sorted((tmp_path / "runs").iterdir())
+    assert [d.name.split("_", 1)[1] for d in run_dirs] == [
+        "nocache_a1b2c3d_rep1",
+        "nocache_a1b2c3d_rep2",
+    ]
+    metas = [json.loads((d / "run_meta.json").read_text()) for d in run_dirs]
+    assert [m["repeat"] for m in metas] == [1, 2]
+    assert all(m["config"]["llm"]["cache"] is False for m in metas)
+
+
+def test_repeat_with_the_cache_on_refused(tmp_path: Path, splits: Path):
+    with pytest.raises(runner.RunRefused, match="llm.cache: false"):
+        draft(tmp_path, splits, split="dev", repeat=1)
+
+
+def test_repeat_counts_from_one(tmp_path: Path, splits: Path):
+    config = tmp_path / "nocache.yaml"
+    config.write_text(NOCACHE)
+    with pytest.raises(runner.RunRefused, match="from 1"):
+        runner.draft_command(
+            str(config),
+            split="dev",
+            runs_dir=tmp_path / "runs",
+            splits_path=splits,
+            financebench_path=FIXTURE,
+            git=CLEAN_MAIN,
+            generator=dummies.generate,
+            repeat=0,
+        )
+
+
+def test_ordinary_run_records_no_repeat(tmp_path: Path, splits: Path):
+    draft(tmp_path, splits, split="dev")
+    meta = json.loads((only_run(tmp_path) / "run_meta.json").read_text())
+    assert meta["repeat"] is None and meta["config"]["llm"]["cache"] is True
+
+
+def test_verify_cache_must_match_the_drafts(tmp_path: Path, splits: Path):
+    config = tmp_path / "nocache.yaml"
+    config.write_text(NOCACHE)
+    runner.draft_command(
+        str(config),
+        split="dev",
+        runs_dir=tmp_path / "runs",
+        splits_path=splits,
+        financebench_path=FIXTURE,
+        git=CLEAN_MAIN,
+        generator=dummies.generate,
+        repeat=1,
+    )
+    run_id = only_run(tmp_path).name
+    with pytest.raises(runner.RunRefused, match="llm.cache"):
+        runner.verify_command(
+            run_id, CONFIG, runs_dir=tmp_path / "runs", git=CLEAN_MAIN, verifier=dummies.verify
+        )
+    code = runner.verify_command(
+        run_id, str(config), runs_dir=tmp_path / "runs", git=CLEAN_MAIN, verifier=dummies.verify
+    )
+    assert code == 0
+
+
+def test_runs_from_before_the_cache_switch_count_as_cached(tmp_path: Path, splits: Path):
+    draft(tmp_path, splits, split="dev")
+    meta_path = only_run(tmp_path) / "run_meta.json"
+    meta = json.loads(meta_path.read_text())
+    del meta["config"]["llm"]["cache"]  # like the grid runs' run_meta.json
+    meta_path.write_text(json.dumps(meta))
+    code = runner.verify_command(
+        only_run(tmp_path).name,
+        CONFIG,
+        runs_dir=tmp_path / "runs",
+        git=CLEAN_MAIN,
+        verifier=dummies.verify,
+    )
+    assert code == 0
+
+
+def test_variance_configs_are_the_grid_r1_cells_without_the_cache():
+    from finqa.config import CONFIGS_DIR, load_config
+
+    for cell in ("r1_v0", "r1_v2"):
+        grid_cfg = load_config(CONFIGS_DIR / "grid" / f"{cell}.yaml")
+        rerun = load_config(CONFIGS_DIR / "variance" / f"{cell}_nocache.yaml")
+        assert rerun.llm.cache is False
+        same = {"name", "llm"}
+        assert rerun.model_dump(exclude=same) == grid_cfg.model_dump(exclude=same)
+        assert rerun.llm.model_dump(exclude={"cache"}) == grid_cfg.llm.model_dump(exclude={"cache"})
+
+
+def test_cli_repeat():
+    args = build_parser().parse_args(["draft", "--config", "c.yaml", "--repeat", "3"])
+    assert args.repeat == 3
+    assert build_parser().parse_args(["draft", "--config", "c.yaml"]).repeat is None
