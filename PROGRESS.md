@@ -8,11 +8,11 @@ Live status of the project. **[ROADMAP.md](ROADMAP.md) says what to build; this 
 
 | | |
 |---|---|
-| **Current phase** | Phase 5 (Phase 4 complete) |
+| **Current phase** | Phase 6 (Phase 5 complete) |
 | **Next milestone** | M1: Midterm report — due *[date]* |
-| **Gates passed** | Gate 3, Gate 4 (Gates 0–2: see their rows) |
+| **Gates passed** | Gate 3, Gate 4, Gate 5 (Gates 0–2: see their rows) |
 | **Open blockers** | 0 |
-| **Last updated** | 2026-11-26 by — |
+| **Last updated** | 2026-11-29 by Rahul Vishnuvardhana |
 
 ---
 
@@ -167,13 +167,13 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
-| P5.1 | Guidelines | in-progress | | branch annotation | 2026-11-26 | `annotation/guidelines.md` drafted (by an AI assistant, for the team to edit and approve): what a claim row shows, number conventions, correctness, error types with synthetic examples, edge cases, note tags, process. Started before Gate 4 as an exception (DECISIONS 2026-11-23). The six open questions decided (DECISIONS 2026-11-26): non-answer claims against the filing; tags `unsupported`, `from-input`, `label-error`, `irrelevant`. Waiting: team approval. |
-| P5.2 | Export tooling | review | | branch annotation | 2026-11-26 | `src/finqa/eval/annotation.py`, `scripts/labels.py claim-sheets` / `claim-labels`: claims of all cells, de-duplicated within each draft run, blind shuffled CSV sheets (question, gold, answer, claim, inputs, cited text with headers, pre-label; no cell, verdicts or error types), two annotators per claim in rotating pairs or everyone for the pilot (`--everyone --sample N`); filled sheets checked and written as `Annotation`s, cell in `run_id` (DECISIONS 2026-11-26). 12 tests. Test cells: 803 distinct claims (1,606 labels at two per claim). |
-| P5.3 | Pilot | in-progress | | branch annotation | 2026-11-26 | Pilot sheets from dev claims: 15 of 162 distinct dev claims, all five annotators (`runs/labels/pilot15/`; reduced from 30 for time, DECISIONS 2026-11-26; the earlier `pilot/` folder is not used). Waiting: the five sheets filled in, then the team discussion and guideline revisions. |
-| P5.4 | Main round | todo | | | 2026-11-26 | Planned: random sample of 200 of the 803 distinct test claims, two annotators each (400 labels; DECISIONS 2026-11-26). Sheets made on main after the annotation branch merges. |
-| P5.5 | Agreement | in-progress | | branch annotation | 2026-11-26 | Tooling built: `scripts/labels.py claim-agreement` -> `agreement.md` (Cohen's kappa for correct and for error type (a) combined label, (b) among both-incorrect; pooled and per pair), `disagreements.csv`, and `final_labels.jsonl` from a filled `adjudication.csv` (DECISIONS 2026-11-26, proposed). `stats.cohen_kappa` now takes any categories. 13 tests. Waiting: the main-round labels (P5.4). |
-| P5.6 | Adjudication | todo | | | | |
-| G5 | **GATE 5** | todo | | | | |
+| P5.1 | Guidelines | done | | [#38](https://github.com/pratox1112/finqa-verify/pull/38) | 2026-11-27 | `annotation/guidelines.md` (AI-drafted; six open questions decided by the team member, DECISIONS 2026-11-26). Not separately approved by the whole team: no human review (DECISIONS 2026-11-27). |
+| P5.2 | Export tooling | done | | [#38](https://github.com/pratox1112/finqa-verify/pull/38) | 2026-11-27 | `src/finqa/eval/annotation.py`, `scripts/labels.py claim-sheets` / `claim-labels`: claims of all cells, de-duplicated within each draft run, blind and shuffled, rotating pairs; 803 distinct test claims. |
+| P5.3 | Pilot | done | | [#38](https://github.com/pratox1112/finqa-verify/pull/38) | 2026-11-27 | Skipped for time (DECISIONS 2026-11-26). |
+| P5.4 | Main round | done | | [#38](https://github.com/pratox1112/finqa-verify/pull/38) | 2026-11-27 | AI labels, disclosed, no human validation (DECISIONS 2026-11-26, 2026-11-27): 200 sampled test claims, two independent AI annotators (`ai_a` claude-opus-5-5, `ai_b` claude-sonnet-5-5); `runs/labels/ai_double/`. Six `ai_b` rows had tags in the error_type column, moved to the note (labels unchanged). |
+| P5.5 | Agreement | done | | [#38](https://github.com/pratox1112/finqa-verify/pull/38) | 2026-11-27 | `claim-agreement`: kappa 0.98 (correct), 0.99 (error type, combined), 1.00 (error type, both incorrect; 38 rows); AI-AI agreement, recorded in docs/RESULTS.md. |
+| P5.6 | Adjudication | done | | [#38](https://github.com/pratox1112/finqa-verify/pull/38) | 2026-11-27 | 1 disagreement (c00091), decided by an AI adjudicator (claude-opus-5-5); `final_labels.jsonl`: 200 claims, 537 annotations. |
+| G5 | **GATE 5** | done | | [#38](https://github.com/pratox1112/finqa-verify/pull/38) | 2026-11-27 | Every sampled claim has one final (AI) label; kappa recorded in docs/RESULTS.md. Claim-level results are AI-labelled estimates over the 200-claim sample. |
 
 
 ## Phase 6: RQ2a — Restatements
@@ -204,7 +204,7 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
-| P8.1 | Coverage analysis | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | `eval/grid.py` `coverage_section`: per-check coverage from V2 round-1 verdicts over the claims each check applies to, claims not checkable (no check compared them against evidence; definition revised 2026-11-26), answer-level accuracy (V0 and V2) for checkable vs not, top reasons a check could not run (DECISIONS 2026-11-25). Unit-tested on hand-made results. `uv run finqa report --milestone grid` (`eval/report_grid.py`) writes it with the other grid tables to `docs/RESULTS_GRID.md` (Gate 8 names `docs/RESULTS.md`: to be merged there at Gate 9). Runs once P4.8 is complete. |
+| P8.1 | Coverage analysis | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | `eval/grid.py` `coverage_section`: per-check coverage from V2 round-1 verdicts over the claims each check applies to, claims not checkable (no check compared them against evidence; definition revised 2026-11-26), answer-level accuracy (V0 and V2) for checkable vs not, top reasons a check could not run (DECISIONS 2026-11-25). Unit-tested on hand-made results. `uv run finqa report --milestone grid` (`eval/report_grid.py`) writes it with the other grid tables to `docs/RESULTS_GRID.md` (Gate 8 names `docs/RESULTS.md`: to be merged there at Gate 9). P4.8 is done: runs on the grid from a clean main after #35 merges. |
 | G8 | **GATE 8** | todo | | | | |
 
 
@@ -213,12 +213,12 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
 | P9.1 | Variance | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-29 | Freeze exception approved by the Phase 4/5 owner (DECISIONS 2026-11-29): `llm.cache` (default on), `finqa draft --repeat N` (`_rep{N}` run IDs), `configs/variance/r1_v0_nocache.yaml`, `r1_v2_nocache.yaml`; `finqa report --milestone variance` -> `docs/RESULTS_VARIANCE.md` (accuracy per repeat, SD, range, failures per repeat, per-question stability, V2 effect per repeat; judge cached). 21 tests. Next: three repeats on `data/midterm_subset.json` (test) on Explorer from a clean main after #35 merges. |
-| P9.2 | Error-type figure | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-26 | Figure G-1 in the grid report: (a) rule-based on every wrong answer per cell, (b) Phase 5 final labels on the sampled claims via `--labels`; TikZ stacked bars in `docs/figures/` (DECISIONS 2026-11-25, P9.2 decided 2026-11-26). (b) waits for Gate 5. |
+| P9.2 | Error-type figure | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-26 | Figure G-1 in the grid report: (a) rule-based on every wrong answer per cell, (b) Phase 5 final labels on the sampled claims via `--labels`; TikZ stacked bars in `docs/figures/` (DECISIONS 2026-11-25, P9.2 decided 2026-11-26). Gate 5 is done; (b) needs `final_labels.jsonl` (`runs/labels/ai_double/`, not yet on Explorer) and its caption settled (the labels are AI labels, DECISIONS 2026-11-27). |
 | P9.3 | Paired tests | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | `stats.holm` + `grid.paired_tests_table`: McNemar exact over the 9 planned pairs, one Holm family, paired bootstrap CI of the difference (DECISIONS 2026-11-25). |
 | P9.4 | Confidence intervals | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | Every rate in the grid, coverage and paired tables carries a bootstrap 95% CI (`stats.rate`, `stats.paired_diff_ci`). |
 | P9.5 | Flip matrices | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | `grid.flip_table`: 3 x 3 correct / incorrect / refused, V0 vs V1 or V2, with fixed and broken counts. |
 | P9.6 | Cost and latency | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | `grid.cost_table`: latency and token p50/p95 and estimated cost per cell (draft plus verification). |
-| P9.7 | Examples | todo | Rahul Vishnuvardhana | | 2026-11-26 | [HUMAN] pick 2–3 per error type from `runs/<draft run>/grid_error_types.csv` (written by the grid report). |
+| P9.7 | Examples | todo | Rahul Vishnuvardhana | | 2026-11-26 | [HUMAN] pick 2–3 per error type from `runs/<draft run>/grid_error_types_do_not_open_while_labelling.csv` (written by the grid report). |
 | G9 | **GATE 9** | todo | | | | |
 
 
@@ -329,4 +329,8 @@ One line per merged PR or completed session, newest at the bottom: `YYYY-MM-DD �
 - 2026-11-26 · Rahul Vishnuvardhana · P8.1, P9.3–P9.6 · After review: coverage redefined (a check could not run when it had nothing to compare; by-design skips not applicable), per-cell outcomes table (refusals, selective accuracy, failure counts), newest run chosen by start time, repeated questions refused, verify-stage provenance limitation stated (DECISIONS 2026-11-25, revised); 17 unit and 11 end-to-end tests
 - 2026-11-26 · Rahul Vishnuvardhana · P8.1, P9.x · Team agreed the early Phase 8/9 start; the work stays in #35 and merges phase by phase (DECISIONS 2026-11-25, updated)
 - 2026-11-26 · Rahul Vishnuvardhana · P9.2, P9.7, Gate 9 · Error types per cell (rule-based on all wrong answers; human labels on the sample with `--labels`), TikZ figures, P9.7 candidate lists; `uv run finqa report` runs every report; final-label files checked (one label per claim and cell, grid cells only, read strictly and before any write); 24 end-to-end tests
+- 2026-11-26 · — · P5.3 · Pilot skipped for time; straight to the 200-claim main round after the guidelines are approved
+- 2026-11-26 · — · P5.4 · Main round switched to a disclosed AI annotator on the 200-claim sample (team to confirm); human check recommended
+- 2026-11-27 · — · P5.4 · 200 sampled test claims labelled by the disclosed AI annotator; 33 uncertain rows to check by a human
+- 2026-11-27 · — · P5.4–P5.6, G5 · No human review: second AI annotator, kappa 0.98 (correct), 1 disagreement AI-adjudicated; Gate 5 closed with AI labels (disclosed)
 - 2026-11-29 · Rahul Vishnuvardhana · P9.1 · Freeze exception approved (cache-off option, `--repeat` run IDs, `configs/variance/`; 40-question midterm subset; temperature 0 kept): code, variance report and 21 tests (DECISIONS 2026-11-29). Grid runs copied to my Explorer scratch, checksums identical to the P4.8 runs
