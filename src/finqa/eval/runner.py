@@ -128,9 +128,13 @@ def check_model_frozen(split: str, cfg: Config, base: Path = CONFIGS_DIR / "base
         raise RunRefused("test-split runs must use the frozen model settings in configs/base.yaml")
 
 
-def make_run_id(config_name: str, git: GitState, today: date | None = None) -> str:
-    """T13: {date}_{config-name}_{short-commit}, e.g. 2026-11-10_r0_v0_a1b2c3d."""
-    return f"{(today or date.today()).isoformat()}_{config_name}_{git.short}"
+def make_run_id(
+    config_name: str, git: GitState, today: date | None = None, repeat: int | None = None
+) -> str:
+    """T13: {date}_{config-name}_{short-commit}, e.g. 2026-11-10_r0_v0_a1b2c3d; a variance
+    rerun (P9.1) adds _rep{n}, so same-day repeats get their own folders."""
+    run_id = f"{(today or date.today()).isoformat()}_{config_name}_{git.short}"
+    return run_id if repeat is None else f"{run_id}_rep{repeat}"
 
 
 def resolve(table: dict[str, str], arm: str) -> Any:
@@ -149,7 +153,12 @@ def package_versions() -> dict[str, str]:
 
 
 def run_meta(
-    cfg: Config, split: str, git: GitState, run_id: str, subset: str | None = None
+    cfg: Config,
+    split: str,
+    git: GitState,
+    run_id: str,
+    subset: str | None = None,
+    repeat: int | None = None,
 ) -> dict[str, Any]:
     return {
         "run_id": run_id,
@@ -157,6 +166,7 @@ def run_meta(
         "config": cfg.model_dump(),
         "split": split,
         "subset": subset,
+        "repeat": repeat,  # variance rerun number (P9.1); None for every other run
         "git_commit": git.commit,
         "git_branch": git.branch,
         "git_dirty": git.dirty,
@@ -290,6 +300,12 @@ def run_verify(
     meta = json.loads((run_dir / "run_meta.json").read_text(encoding="utf-8"))
     if meta["config"]["retrieval"] != cfg.retrieval.model_dump():
         raise RunRefused("verify config's retrieval section differs from the run's drafts")
+    # runs from before llm.cache existed were all cached
+    if meta["config"]["llm"].get("cache", True) != cfg.llm.cache:
+        raise RunRefused(
+            "verify config's llm.cache differs from the run's drafts (a rerun without the cache "
+            "must be verified without it too, or verification would reuse cached responses)"
+        )
     drafts = read_jsonl(run_dir / "drafts.jsonl", Draft)
     path = run_dir / f"verified_{cfg.verification.arm}.jsonl"
     results = read_jsonl(path, VerifiedResult)
@@ -331,8 +347,10 @@ def draft_command(
     financebench_path: Path = financebench.DEFAULT_PATH,
     git: GitState | None = None,
     generator: Generator | None = None,
+    repeat: int | None = None,
 ) -> int:
-    """`finqa draft`: run the config's generator over a split. Returns a process exit code."""
+    """`finqa draft`: run the config's generator over a split. Returns a process exit code.
+    `repeat` numbers a variance rerun (P9.1); it needs a config with `llm.cache: false`."""
     cfg = load_config(config_path)
     split = split or cfg.data.question_split
     git = git or git_state()
@@ -340,12 +358,20 @@ def draft_command(
     check_model_frozen(split, cfg)
     if limit is not None and split == "test":
         raise RunRefused("--limit is for development on dev only")
+    if repeat is not None:
+        if repeat < 1:
+            raise RunRefused("--repeat counts from 1")
+        if cfg.llm.cache:
+            raise RunRefused(
+                "--repeat needs a config with llm.cache: false (configs/variance/); with the "
+                "cache on, a repeat returns the cached responses"
+            )
     generator = generator or resolve(GENERATORS, cfg.retrieval.arm)
     questions = load_questions(split, splits_path, financebench_path)[:limit]
     if subset is not None:
         questions = select_subset(questions, subset)
-    run_id = make_run_id(cfg.name, git)
-    meta = run_meta(cfg, split, git, run_id, subset.name if subset else None)
+    run_id = make_run_id(cfg.name, git, repeat=repeat)
+    meta = run_meta(cfg, split, git, run_id, subset.name if subset else None, repeat)
     drafts = run_draft(cfg, questions, generator, runs_dir / run_id, meta)
     failed = sum(d.error is not None for d in drafts)
     print(f"{run_id}: {len(drafts)} drafts ({failed} failed) → {runs_dir / run_id}")

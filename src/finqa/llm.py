@@ -2,7 +2,8 @@
 
 `LLM.invoke` adds, around one chat-model call:
   1. an on-disk response cache keyed by (model ID, thinking, temperature, max tokens,
-     messages, tools, tool choice), so reruns are free and exactly reproducible;
+     messages, tools, tool choice), so reruns are free and exactly reproducible
+     (`llm.cache: false` turns it off: no reads or writes, for variance reruns, P9.1);
   2. a client-side requests/tokens-per-minute limiter (Groq limits are per organization);
   3. retries with exponential backoff on HTTP 429 and 5xx;
   4. a log line per call with the thinking setting and token usage;
@@ -276,7 +277,8 @@ class LLM:
             tools=tools,
             tool_choice=tool_choice,
         )
-        cached = self.cache.get(key)
+        use_cache = self.cfg.llm.cache  # off: neither read nor write (P9.1 variance reruns)
+        cached = self.cache.get(key) if use_cache else None
         if cached is not None:
             self.usage["cache_hits"] += 1
             self._log(cached, cached=True, latency_s=0.0, run_id=run_id, question_id=question_id)
@@ -310,7 +312,8 @@ class LLM:
             raise TypeError(f"chat model returned {type(response).__name__}, not AIMessage")
         latency_s = self._clock() - start
 
-        self.cache.put(key, response)
+        if use_cache:
+            self.cache.put(key, response)
         tokens_in, tokens_out = _usage(response)
         self.usage["calls"] += 1
         self.usage["tokens_in"] += tokens_in

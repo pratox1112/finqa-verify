@@ -1,0 +1,9 @@
+# Variance rerun of R1-V2 (ROADMAP P9.1): the grid's r1_v2 with the response cache off; verify
+# each r1_v0_nocache repeat with it. Model settings unchanged from base.yaml (temperature 0).
+retrieval:
+  arm: "agentic"
+  calculator: true
+verification:
+  arm: "grounded"
+llm:
+  cache: false

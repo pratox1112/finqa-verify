@@ -227,3 +227,21 @@ def test_unknown_thinking_setting_rejected(cfg, tmp_path) -> None:
     bad = cfg.model_copy(update={"model": cfg.model.model_copy(update={"thinking": "maybe"})})
     with pytest.raises(ValueError, match="thinking"):
         LLM(bad, FakeChat(), cache_dir=tmp_path)
+
+
+# llm.cache: false (variance reruns, ROADMAP P9.1): no cache reads or writes.
+
+
+def test_cache_off_reaches_the_model_every_time(cfg, tmp_path, sleeps) -> None:
+    make_llm(cfg, FakeChat(reply("41")), tmp_path, sleeps).invoke(QUESTION)  # cached "41"
+    off = cfg.model_copy(update={"llm": cfg.llm.model_copy(update={"cache": False})})
+    chat = FakeChat(reply("42"), reply("43"))
+    llm = make_llm(off, chat, tmp_path, sleeps)
+    assert [llm.invoke(QUESTION).content for _ in range(2)] == ["42", "43"]
+    assert chat.calls == 2 and llm.usage["cache_hits"] == 0
+    # nothing was written: a cached LLM still gets the first response
+    assert make_llm(cfg, FakeChat(), tmp_path, sleeps).invoke(QUESTION).content == "41"
+
+
+def test_cache_defaults_to_on(cfg) -> None:
+    assert cfg.llm.cache is True
