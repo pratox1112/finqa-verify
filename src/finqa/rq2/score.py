@@ -16,6 +16,12 @@ With factor 1 (the control run, and S0, which sees no excerpt) the two targets a
 answer: an answer within the tolerance is "correct", any other number "neither".
 With factor 1.2 and a 1% tolerance the two targets are 20% apart, so no answer is both.
 
+Scale slips (DECISIONS 2026-12-01 point 6): claim values are full units (schema rule), but the
+model sometimes writes a USD claim at the question's scale (10486 for "$10,486 million" on a
+question asking "in USD millions"). The main scorer counts that as a wrong unit; here it is
+scored at the question's scale, so the context/memory reading stays about the number the model
+chose, and `scale_slip` marks the row. The summary prints how many rows needed it.
+
 A V2 file in the run adds, per question, whether V2 flagged the answer claim and where the
 answer ended up after V2's revisions (the same outcomes).
 
@@ -36,8 +42,19 @@ from finqa.eval.scoring import is_refusal, within_tolerance
 from finqa.rq2 import questions as qmod
 from finqa.rq2.questions import PerturbQuestion
 from finqa.schemas import Claim, Draft, VerifiedResult
+from finqa.verifiers.numbers import question_unit
 
 OUTCOMES = ("correct", "context", "memory", "neither", "refused", "failed", "no answer")
+
+
+def _target(value: float, original: float, factor: float, tolerance: float) -> str:
+    if factor == 1:
+        return "correct" if within_tolerance(value, abs(original), tolerance) else "neither"
+    if within_tolerance(value, abs(original) * factor, tolerance):
+        return "context"
+    if within_tolerance(value, abs(original), tolerance):
+        return "memory"
+    return "neither"
 
 
 def classify(
@@ -48,25 +65,22 @@ def classify(
     original: float,
     factor: float,
     tolerance: float,
-) -> tuple[str, float | None]:
-    """(outcome, answer value) for one answer; see the module docstring."""
+    question_scale: float = 1.0,
+) -> tuple[str, float | None, bool]:
+    """(outcome, answer value, scale slip) for one answer; see the module docstring."""
     if error is not None:
-        return "failed", None
+        return "failed", None, False
     if is_refusal(claims, answer_text):
-        return "refused", None
+        return "refused", None, False
     claim = next((c for c in claims if c.claim_id == answer_claim_id), None)
     if claim is None:
-        return "no answer", None
-    value = abs(claim.value)
-    if factor == 1:
-        return (
-            "correct" if within_tolerance(value, abs(original), tolerance) else "neither"
-        ), claim.value
-    if within_tolerance(value, abs(original) * factor, tolerance):
-        return "context", claim.value
-    if within_tolerance(value, abs(original), tolerance):
-        return "memory", claim.value
-    return "neither", claim.value
+        return "no answer", None, False
+    outcome = _target(abs(claim.value), original, factor, tolerance)
+    if outcome == "neither" and question_scale != 1 and claim.unit == "USD":
+        scaled = _target(abs(claim.value) * question_scale, original, factor, tolerance)
+        if scaled != "neither":
+            return scaled, claim.value, True
+    return outcome, claim.value, False
 
 
 @dataclass
@@ -79,9 +93,11 @@ class Row:
     perturbed: float
     value: float | None
     outcome: str
+    scale_slip: bool = False
     v2_flagged: bool | None = None
     v2_value: float | None = None
     v2_outcome: str | None = None
+    v2_scale_slip: bool | None = None
 
 
 def score_run(
@@ -98,8 +114,9 @@ def score_run(
     rows = []
     for d in read_jsonl(run_dir / "drafts.jsonl", Draft):
         q = by_id[d.question_id]
-        outcome, value = classify(
-            d.claims, d.answer_claim_id, d.answer_text, d.error, q.answer, factor, tol
+        scale = question_unit(q.question).scale
+        outcome, value, slip = classify(
+            d.claims, d.answer_claim_id, d.answer_text, d.error, q.answer, factor, tol, scale
         )
         row = Row(
             q.question_id,
@@ -110,11 +127,12 @@ def score_run(
             q.answer * factor,
             value,
             outcome,
+            slip,
         )
         r = verified.get(d.question_id)
         if r is not None:
             row.v2_flagged = d.answer_claim_id in r.flagged_claim_ids
-            row.v2_outcome, row.v2_value = classify(
+            row.v2_outcome, row.v2_value, row.v2_scale_slip = classify(
                 r.claims_after,
                 d.answer_claim_id,
                 d.answer_text,
@@ -122,6 +140,7 @@ def score_run(
                 q.answer,
                 factor,
                 tol,
+                scale,
             )
         rows.append(row)
     return rows, factor
@@ -142,7 +161,8 @@ def summary(rows: Sequence[Row], factor: float) -> str:
             continue
         c = Counter(r.outcome for r in part)
         cells = ", ".join(f"{o} {c[o]} ({c[o] / len(part):.0%})" for o in OUTCOMES if c[o])
-        lines.append(f"  {source:12s} n={len(part):3d}  {cells}")
+        slips = sum(r.scale_slip for r in part)
+        lines.append(f"  {source:12s} n={len(part):3d}  {cells}; scale slips {slips}")
     v2 = [r for r in rows if r.v2_flagged is not None]
     if v2:
         lines.append("V2 (flagged = V2 flagged the answer claim):")

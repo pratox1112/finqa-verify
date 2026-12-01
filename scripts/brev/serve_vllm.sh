@@ -19,6 +19,15 @@ PORT="${PORT:-8000}"
 mkdir -p "$FINQA_ROOT/envs" "$FINQA_ROOT/logs" "$HF_HOME"
 
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+# FlashInfer compiles its sampling kernel at startup: it needs nvcc and a g++ matching gcc
+# (DECISIONS 2026-12-01 point 7). The Brev image has neither, so install them once.
+export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda-12.9}"
+export PATH="$CUDA_HOME/bin:$PATH"
+if ! command -v nvcc >/dev/null || ! g++-12 --version >/dev/null 2>&1; then
+    log "installing nvcc 12.9 + g++-12 for FlashInfer"
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q cuda-nvcc-12-9 \
+        cuda-cudart-dev-12-9 cuda-cccl-12-9 libcurand-dev-12-9 g++-12
+fi
 command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
 
 if [[ ! -x "$VLLM_ENV/bin/vllm" ]]; then

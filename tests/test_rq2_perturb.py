@@ -162,7 +162,7 @@ def test_injected_r0_end_to_end_cites_the_perturbed_chunk(tmp_path: Path) -> Non
     draft = gen(as_question(_q()), RunContext("run1", "run1:pq-0001", "t"))
     assert draft.error is None and list(draft.evidence) == [chunk.chunk_id]
     assert "39,318" in draft.evidence[chunk.chunk_id].text
-    outcome, _ = classify(draft.claims, draft.answer_claim_id, draft.answer_text, None,
+    outcome, _, _ = classify(draft.claims, draft.answer_claim_id, draft.answer_text, None,
                           32_765e6, 1.2, 0.01)  # fmt: skip
     assert outcome == "context"
 
@@ -185,8 +185,28 @@ def _claim(value: float) -> Claim:
     ],
 )
 def test_classify(value: float, factor: float, outcome: str) -> None:
-    got, _ = classify([_claim(value)], "c1", "", None, 32_765e6, factor, 0.01)
-    assert got == outcome
+    got, _, slip = classify([_claim(value)], "c1", "", None, 32_765e6, factor, 0.01)
+    assert got == outcome and not slip
+
+
+@pytest.mark.parametrize(
+    ("value", "unit", "outcome", "slip"),
+    [
+        (39_318.0, "USD", "context", True),  # "$39,318 million" written as 39318
+        (32_765.0, "USD", "memory", True),
+        (30_000.0, "USD", "neither", False),
+        (39_318e6, "USD", "context", False),  # full units: no slip
+        (39_318.0, "%", "neither", False),  # only USD claims take the question's scale
+    ],
+)
+def test_classify_scale_slip(value: float, unit: str, outcome: str, slip: bool) -> None:
+    claim = _claim(value).model_copy(update={"unit": unit})
+    got = classify([claim], "c1", "", None, 32_765e6, 1.2, 0.01, question_scale=1e6)
+    assert got == (outcome, value, slip)
+
+
+def test_classify_without_question_scale_keeps_the_strict_reading() -> None:
+    assert classify([_claim(39_318.0)], "c1", "", None, 32_765e6, 1.2, 0.01)[0] == "neither"
 
 
 def test_classify_failed_refused_no_answer() -> None:
