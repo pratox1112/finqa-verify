@@ -12,7 +12,7 @@ Live status of the project. **[ROADMAP.md](ROADMAP.md) says what to build; this 
 | **Next milestone** | M1: Midterm report — due *[date]* |
 | **Gates passed** | Gate 3, Gate 4, Gate 5 (Gates 0–2: see their rows) |
 | **Open blockers** | 0 |
-| **Last updated** | 2026-11-30 by Dheepak Karan Elumalai Santhakumari |
+| **Last updated** | 2026-12-01 by Dheepak Karan Elumalai Santhakumari |
 
 ---
 
@@ -192,10 +192,10 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
 | P7.1 | Selection | in-progress | Dheepak Karan Elumalai Santhakumari | feature/perturbation | 2026-11-30 | `src/finqa/rq2/questions.py` + `configs/rq2/perturbation.yaml` → `data/rq2_perturb_questions.jsonl`: 169 questions = 14 FinanceBench test (single USD gold, all gold evidence found in the filing's index chunks; 12 lookup, 2 calculation) + 155 generated lookups (5 per company, seed fixed; XBRL selects, the answer is the 10-K table cell; restated periods excluded). Design change agreed with the team (DECISIONS 2026-11-30). Chunks read from the index, not data/chunks. 12 tests. |
-| P7.2 | Perturbation | todo | | | | |
-| P7.3 | Injection runs | todo | | | | |
+| P7.2 | Perturbation | in-progress | Dheepak Karan Elumalai Santhakumari | feature/perturbation | 2026-12-01 | `src/finqa/rq2/perturb.py`: every amount x factor (cells, $ amounts in text); years, headers, rates, percentages and share counts kept; per-share scaled so EPS stays consistent; new IDs `<id>#x1.2`. All 169 questions checked: lookup answer x 1.2 is in the perturbed evidence (1 parser caveat, DECISIONS 2026-12-01). Tests in `tests/test_rq2_perturb.py`. |
+| P7.3 | Injection runs | in-progress | Dheepak Karan Elumalai Santhakumari | feature/perturbation | 2026-12-01 | Code ready: `finqa.rq2.run` (R0 with injected evidence, V2, `--smoke`), `finqa.rq2.score` (context / memory / neither), configs `configs/rq2/r0_*`, server `scripts/brev/serve_vllm.sh`. Runs pending: need merge to main (T12) and the Brev A100. |
 | P7.4 | Company tiers | todo | | | | |
-| P7.5 | Closed-book baseline | todo | | | | |
+| P7.5 | Closed-book baseline | in-progress | Dheepak Karan Elumalai Santhakumari | feature/perturbation | 2026-12-01 | `configs/rq2/s0.yaml` via `finqa.rq2.run draft`; run pending (with P7.3). |
 | P7.6 | Analysis | todo | | | | |
 | G7 | **GATE 7** | todo | | | | |
 
@@ -334,4 +334,5 @@ One line per merged PR or completed session, newest at the bottom: `YYYY-MM-DD �
 - 2026-11-27 · — · P5.4 · 200 sampled test claims labelled by the disclosed AI annotator; 33 uncertain rows to check by a human
 - 2026-11-27 · — · P5.4–P5.6, G5 · No human review: second AI annotator, kappa 0.98 (correct), 1 disagreement AI-adjudicated; Gate 5 closed with AI labels (disclosed)
 - 2026-11-29 · Rahul Vishnuvardhana · P9.1 · Freeze exception approved (cache-off option, `--repeat` run IDs, `configs/variance/`; 40-question midterm subset; temperature 0 kept): code, variance report and 21 tests (DECISIONS 2026-11-29). Grid runs copied to my Explorer scratch, checksums identical to the P4.8 runs
+- 2026-12-01 · Dheepak Karan Elumalai Santhakumari · P7.2, P7.3, P7.5 · perturbation (x1.2, consistency checked on all 169), R0 injection runner + V2 + S0 configs, context/memory scorer, Brev serve script (DECISIONS 2026-12-01) · branch feature/perturbation
 - 2026-11-30 · Dheepak Karan Elumalai Santhakumari · P7.1 · Phase 7 started before Gate 6 (exception); RQ2b question set: 14 FinanceBench USD test questions + 155 generated table lookups, uniform x1.2 scaling, R0 injection, Brev server (DECISIONS 2026-11-30) · branch feature/perturbation
