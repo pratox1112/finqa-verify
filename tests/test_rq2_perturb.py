@@ -12,11 +12,13 @@ from test_llm import FakeChat
 from finqa.config import CONFIGS_DIR, load_config
 from finqa.eval.runner import RunRefused
 from finqa.generators.base import RunContext
+from finqa.ingestion.xbrl import Fact
 from finqa.llm import LLM
 from finqa.rq2.perturb import perturb_chunk, perturb_text, scale_number, scaled_row
 from finqa.rq2.questions import PerturbQuestion, table_cells
 from finqa.rq2.run import InjectedRag, as_question, evidence, select
 from finqa.rq2.score import classify
+from finqa.rq2.tiers import annual_revenue, assign
 from finqa.schemas import Chunk, Claim
 
 TABLE = """### Years ended December 31
@@ -132,6 +134,9 @@ def test_as_question_and_smoke_selection() -> None:
     assert select(qs, 1)[1] == "smoke"
     with pytest.raises(RunRefused):
         select(qs, 0)
+    gen, split = select(qs, None, "generated")
+    assert [q.source for q in gen] == ["generated", "generated"] and split == "generated"
+    assert select(qs, None, "financebench")[1] == "test"
 
 
 def test_injected_r0_end_to_end_cites_the_perturbed_chunk(tmp_path: Path) -> None:
@@ -189,3 +194,71 @@ def test_classify_failed_refused_no_answer() -> None:
     text = "The excerpts do not contain the revenue."
     assert classify([], None, text, None, 1.0, 1.2, 0.01)[0] == "refused"
     assert classify([_claim(1.0)], None, "", None, 1.0, 1.2, 0.01)[0] == "no answer"
+
+
+def test_tiers_rank_into_three_groups_and_take_the_latest_largest_revenue() -> None:
+    tiers = assign({f"c{i}": float(i) for i in range(7)})
+    assert [tiers[f"c{i}"] for i in range(6, -1, -1)] == ["large"] * 3 + ["mid"] * 2 + ["small"] * 2
+
+    def fact(concept: str, end: str, value: float, form: str = "10-K") -> Fact:
+        return Fact(
+            concept, "USD", f"{int(end[:4]) - 1}{end[4:]}", end, value, "a", form, end, None, None
+        )
+
+    facts = {
+        "Revenues": [fact("Revenues", "2019-06-30", 125e9)],  # old concept, stale year
+        "RevenueFromContract": [
+            fact("RevenueFromContract", "2023-06-30", 212e9),
+            fact("RevenueFromContract", "2024-06-30", 245e9),  # after the last year
+            fact("RevenueFromContract", "2023-06-30", 60e9, form="10-Q"),
+        ],
+    }
+    got = annual_revenue("1", list(facts), 2023, facts=lambda cik, c, u: facts[c])
+    assert got == (212e9, "2023-06-30", "RevenueFromContract")
+
+
+def _run(tmp: Path, name: str, factor: float, arm: str, values: dict[str, float | None]) -> Path:
+    import json
+
+    from finqa.schemas import Draft, VerifiedResult
+
+    d = tmp / name
+    d.mkdir()
+    meta = {
+        "rq2_factor": factor,
+        "config": {"retrieval": {"arm": arm}, "verification": {"tolerance": 0.01}},
+    }
+    (d / "run_meta.json").write_text(json.dumps(meta))
+    with (d / "drafts.jsonl").open("w") as f, (d / "verified_grounded.jsonl").open("w") as v:
+        for qid, value in values.items():
+            claims = [] if value is None else [_claim(value)]
+            draft = Draft(
+                question_id=qid, retrieval_arm=arm, answer_text="x", claims=claims,
+                answer_claim_id="c1" if claims else None, evidence={}, trace_id="t",
+                latency_s=0, tokens_in=0, tokens_out=0,
+            )  # fmt: skip
+            f.write(draft.model_dump_json() + "\n")
+            r = VerifiedResult(
+                question_id=qid, retrieval_arm=arm, verification_arm="grounded",
+                claims_before=claims, claims_after=claims, verdicts=[], revisions_used=0,
+                flagged_claim_ids=["c1"] if claims and factor != 1 else [],
+                latency_s=0, tokens_in=0, tokens_out=0,
+            )  # fmt: skip
+            v.write(r.model_dump_json() + "\n")
+    return d
+
+
+def test_analysis_report_has_tier_rows_memory_split_and_v2(tmp_path: Path) -> None:
+    from finqa.rq2.analysis import build_report
+
+    qs = [_q("pq-0001"), _q("pq-0002")]
+    qs[1].company = "Walmart"
+    pert = _run(tmp_path, "p", 1.2, "rag", {"pq-0001": 39_318e6, "pq-0002": 32_765e6})
+    ctrl = _run(tmp_path, "c", 1.0, "rag", {"pq-0001": 32_765e6, "pq-0002": 32_765e6})
+    s0 = _run(tmp_path, "s", 1.0, "closed_book", {"pq-0001": 1.0, "pq-0002": 32_765e6})
+    text = build_report(pert, ctrl, s0, {"3M": "mid", "Walmart": "large"}, qs)
+    assert "| all | 2 | 1/2, 50.0%" in text  # one context answer of two
+    assert "| large | 1 | 0/1, 0.0%" in text and "| mid | 1 | 1/1, 100.0%" in text
+    assert "| answers correctly | 1 | 1/1, 100.0%" in text  # S0 knew it -> memory
+    assert "| context | 1 | 1/1, 100.0%" in text  # V2 flagged the context answer
+    assert "false flags" in text

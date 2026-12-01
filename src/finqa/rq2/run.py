@@ -13,8 +13,10 @@ the question set giving each question's text and company.
 
 Runs land in runs/<run_id>/ like every other run (finqa.eval.runner: drafts.jsonl, resume,
 run_meta.json, T13 run IDs). The FinanceBench part is test-split, so a full run needs clean
-`main` (T12) and the frozen model settings. `--smoke N` runs only the first N generated
-questions (none from FinanceBench) and is allowed from a branch, to check a server end to end.
+`main` (T12) and the frozen model settings. `--part generated` runs only the 155 generated
+questions, which are not FinanceBench questions, so it may run from a branch (still with the
+frozen model settings); `--part financebench` the 14 test questions. `--smoke N` runs only
+the first N generated questions and is allowed from a branch, to check a server end to end.
 """
 
 from __future__ import annotations
@@ -104,14 +106,25 @@ def _factor(cfg: Config) -> float:
     return cfg.perturbation.factor
 
 
-def select(qs: list[PerturbQuestion], smoke: int | None) -> tuple[list[PerturbQuestion], str]:
-    """All questions (split "test": the FinanceBench part is test-split), or the first `smoke`
-    generated ones (split "smoke")."""
-    if smoke is None:
+PARTS = ("all", "financebench", "generated")
+
+
+def select(
+    qs: list[PerturbQuestion], smoke: int | None, part: str = "all"
+) -> tuple[list[PerturbQuestion], str]:
+    """(questions, split label). A part with FinanceBench questions is test-split ("test",
+    T12: clean main only). The generated questions are not FinanceBench questions, so the
+    generated part alone is split "generated" and may run from a branch; `--smoke N` is the
+    first N generated questions (split "smoke")."""
+    if smoke is not None:
+        if smoke < 1:
+            raise RunRefused("--smoke counts from 1")
+        return [q for q in qs if q.source == "generated"][:smoke], "smoke"
+    if part not in PARTS:
+        raise RunRefused(f"--part is one of {', '.join(PARTS)}")
+    if part == "all":
         return qs, "test"
-    if smoke < 1:
-        raise RunRefused("--smoke counts from 1")
-    return [q for q in qs if q.source == "generated"][:smoke], "smoke"
+    return [q for q in qs if q.source == part], "test" if part == "financebench" else part
 
 
 def make_generator(cfg: Config, qs: list[PerturbQuestion]) -> Any:
@@ -133,20 +146,24 @@ def make_generator(cfg: Config, qs: list[PerturbQuestion]) -> Any:
 def draft_command(
     config_path: str,
     smoke: int | None = None,
+    part: str = "all",
     questions_path: Path = qmod.OUT_PATH,
     runs_dir: Path = RUNS_DIR,
     git: GitState | None = None,
     generator: Any = None,
 ) -> str:
     cfg = load_config(config_path)
-    qs, split = select(qmod.load(questions_path), smoke)
+    qs, split = select(qmod.load(questions_path), smoke, part)
     git = git or git_state()
     check_split_allowed(split, git)
-    check_model_frozen(split, cfg)
+    # every result run uses the frozen model, test split or not; only a smoke run may differ
+    check_model_frozen("smoke" if split == "smoke" else "test", cfg)
     generator = generator or make_generator(cfg, qs)
     run_id = make_run_id(cfg.name, git)
     if smoke is not None:
         run_id += f"_smoke{smoke}"
+    elif part != "all":
+        run_id += f"_{part}"
     meta = run_meta(cfg, split, git, run_id, questions_path.name)
     meta["rq2_factor"] = cfg.perturbation.factor if cfg.perturbation else None
     drafts = run_draft(cfg, [as_question(q) for q in qs], generator, runs_dir / run_id, meta)
@@ -189,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("draft")
     d.add_argument("--config", required=True)
     d.add_argument("--smoke", type=int)
+    d.add_argument("--part", choices=PARTS, default="all")
     v = sub.add_parser("verify")
     v.add_argument("--run", required=True)
     v.add_argument("--config", required=True)
@@ -197,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.cmd == "draft":
-            draft_command(args.config, args.smoke)
+            draft_command(args.config, args.smoke, args.part)
         elif args.cmd == "verify":
             verify_command(args.run, args.config)
         else:

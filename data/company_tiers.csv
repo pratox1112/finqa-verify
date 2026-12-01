@@ -1,0 +1,32 @@
+company,revenue_usd,fiscal_year_end,concept,tier
+Walmart,611289000000,2023-01-31,Revenues,large
+Amazon,574785000000,2023-12-31,RevenueFromContractWithCustomerExcludingAssessedTax,large
+CVS Health,357776000000,2023-12-31,Revenues,large
+Costco,242290000000,2023-09-03,Revenues,large
+Microsoft,211915000000,2023-06-30,RevenueFromContractWithCustomerExcludingAssessedTax,large
+JPMorgan,158104000000,2023-12-31,Revenues,large
+Verizon,133974000000,2023-12-31,Revenues,large
+PepsiCo,91471000000,2023-12-30,Revenues,large
+Johnson & Johnson,85159000000,2023-12-31,RevenueFromContractWithCustomerExcludingAssessedTax,large
+Boeing,77794000000,2023-12-31,Revenues,large
+Lockheed Martin,67571000000,2023-12-31,Revenues,large
+American Express,60515000000,2023-12-31,RevenuesNetOfInterestExpense,mid
+Pfizer,59553000000,2023-12-31,Revenues,mid
+Nike,51217000000,2023-05-31,RevenueFromContractWithCustomerExcludingAssessedTax,mid
+Best Buy,46298000000,2023-01-28,Revenues,mid
+Coca-Cola,45754000000,2023-12-31,Revenues,mid
+Netflix,33723297000,2023-12-31,Revenues,mid
+3M,32681000000,2023-12-31,Revenues,mid
+Paypal,29771000000,2023-12-31,Revenues,mid
+Kraft Heinz,26640000000,2023-12-30,RevenueFromContractWithCustomerIncludingAssessedTax,mid
+AMD,22680000000,2023-12-30,RevenueFromContractWithCustomerExcludingAssessedTax,mid
+Block,21915623000,2023-12-31,Revenues,small
+General Mills,20094200000,2023-05-28,RevenueFromContractWithCustomerExcludingAssessedTax,small
+Adobe,19409000000,2023-12-01,Revenues,small
+MGM Resorts,16164249000,2023-12-31,RevenueFromContractWithCustomerExcludingAssessedTax,small
+Amcor,14694000000,2023-06-30,RevenueFromContractWithCustomerExcludingAssessedTax,small
+AES Corporation,12668000000,2023-12-31,Revenues,small
+Corning,12588000000,2023-12-31,Revenues,small
+Ulta Beauty,10208580000,2023-01-28,Revenues,small
+Activision Blizzard,7528000000,2022-12-31,RevenueFromContractWithCustomerExcludingAssessedTax,small
+American Water Works,4217000000,2023-12-31,RevenueFromContractWithCustomerExcludingAssessedTax,small
