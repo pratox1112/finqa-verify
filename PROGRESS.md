@@ -33,7 +33,7 @@ Live status of the project. **[ROADMAP.md](ROADMAP.md) says what to build; this 
 | Name | Role (see docs/IMPLEMENTATION_GUIDE.md §1) |
 |---|---|
 | Dheepak Karan Elumalai Santhakumari | B. Evaluation + C. Generators (S0, R0) for M1 |
-| Mohammed Ibrahim | *TBD* |
+| Mohammed Ibrahim | A. Data (ingestion, chunking, index, XBRL cache; Phase 1, then 6) |
 | Pratosh Karthikeyan | *TBD* |
 | Rahul Vishnuvardhana | *TBD* |
 | Shubh Bharatkumar Panchal | *TBD* |
@@ -180,7 +180,7 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
-| P6.1 | Detection | todo | | | | |
+| P6.1 | Detection | in-progress | Mohammed Ibrahim | restatement-detection | 2026-12-01 | `src/finqa/rq2/restatements.py`: candidate (company, metric, period) groups from the XBRL cache, 10% materiality floor, reclassifications in scope with `conflict_kind` (DECISIONS 2026-12-01). Pool: 1,870 raw groups, 291 at the floor, 140 distinct (company, period) events across 24 companies. |
 | P6.2 | Question set | todo | | | | |
 | P6.3 | Runs | todo | | | | |
 | P6.4 | Analysis | todo | | | | |
