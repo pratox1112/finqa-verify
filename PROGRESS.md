@@ -11,8 +11,8 @@ Live status of the project. **[ROADMAP.md](ROADMAP.md) says what to build; this 
 | **Current phase** | Phase 6 (Phase 5 complete) |
 | **Next milestone** | M1: Midterm report — due *[date]* |
 | **Gates passed** | Gate 3, Gate 4, Gate 5 (Gates 0–2: see their rows) |
-| **Open blockers** | 0 |
-| **Last updated** | 2026-11-29 by Rahul Vishnuvardhana |
+| **Open blockers** | 1 (Gate 9: midterm runs not on the cluster) |
+| **Last updated** | 2026-11-30 by Rahul Vishnuvardhana |
 
 ---
 
@@ -44,7 +44,7 @@ Live status of the project. **[ROADMAP.md](ROADMAP.md) says what to build; this 
 
 | Task | Waiting on | Who can unblock | Since |
 |---|---|---|---|
-| | | | |
+| G9 | The pinned midterm runs (`2026-11-08_*_835b8b8`, `2026-11-07_*_876a8ae`) in one clone with all other runs, or a team decision to treat the midterm tables as a snapshot outside `finqa report` | Whoever holds those runs; the team | 2026-11-30 |
 
 ---
 
@@ -204,22 +204,22 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
-| P8.1 | Coverage analysis | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | `eval/grid.py` `coverage_section`: per-check coverage from V2 round-1 verdicts over the claims each check applies to, claims not checkable (no check compared them against evidence; definition revised 2026-11-26), answer-level accuracy (V0 and V2) for checkable vs not, top reasons a check could not run (DECISIONS 2026-11-25). Unit-tested on hand-made results. `uv run finqa report --milestone grid` (`eval/report_grid.py`) writes it with the other grid tables to `docs/RESULTS_GRID.md` (Gate 8 names `docs/RESULTS.md`: to be merged there at Gate 9). P4.8 is done: runs on the grid from a clean main after #35 merges. |
-| G8 | **GATE 8** | todo | | | | |
+| P8.1 | Coverage analysis | review | Rahul Vishnuvardhana | branch grid-results-and-archiving | 2026-11-30 | Coverage (Table G-D) computed on the test grid by Explorer job 12266652 (main at e2d6c18, clean; 1 h 48 min): `docs/RESULTS_GRID.md`. The grid report now also writes it into `docs/RESULTS.md` as the `grid-coverage` block (Gate 8; DECISIONS 2026-11-30); that block is produced by rerunning `finqa report --milestone grid` on clean main after this branch merges. |
+| G8 | **GATE 8** | in-progress | | branch grid-results-and-archiving | 2026-11-30 | Coverage table in `docs/RESULTS.md`: code ready (block written by the grid report, kept by m1); done once the post-merge grid rerun on clean main writes it and it is committed. |
 
 
 ## Phase 9: Variance and statistics
 
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
-| P9.1 | Variance | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-29 | Freeze exception approved by the Phase 4/5 owner (DECISIONS 2026-11-29): `llm.cache` (default on), `finqa draft --repeat N` (`_rep{N}` run IDs), `configs/variance/r1_v0_nocache.yaml`, `r1_v2_nocache.yaml`; `finqa report --milestone variance` -> `docs/RESULTS_VARIANCE.md` (accuracy per repeat, SD, range, failures per repeat, per-question stability, V2 effect per repeat; judge cached). 21 tests. Next: three repeats on `data/midterm_subset.json` (test) on Explorer from a clean main after #35 merges. |
-| P9.2 | Error-type figure | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-26 | Figure G-1 in the grid report: (a) rule-based on every wrong answer per cell, (b) Phase 5 final labels on the sampled claims via `--labels`; TikZ stacked bars in `docs/figures/` (DECISIONS 2026-11-25, P9.2 decided 2026-11-26). Gate 5 is done; (b) needs `final_labels.jsonl` (`runs/labels/ai_double/`, not yet on Explorer) and its caption settled (the labels are AI labels, DECISIONS 2026-11-27). |
-| P9.3 | Paired tests | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | `stats.holm` + `grid.paired_tests_table`: McNemar exact over the 9 planned pairs, one Holm family, paired bootstrap CI of the difference (DECISIONS 2026-11-25). |
-| P9.4 | Confidence intervals | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | Every rate in the grid, coverage and paired tables carries a bootstrap 95% CI (`stats.rate`, `stats.paired_diff_ci`). |
-| P9.5 | Flip matrices | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | `grid.flip_table`: 3 x 3 correct / incorrect / refused, V0 vs V1 or V2, with fixed and broken counts. |
-| P9.6 | Cost and latency | in-progress | Rahul Vishnuvardhana | results-statistics, [#35](https://github.com/pratox1112/finqa-verify/pull/35) | 2026-11-25 | `grid.cost_table`: latency and token p50/p95 and estimated cost per cell (draft plus verification). |
-| P9.7 | Examples | todo | Rahul Vishnuvardhana | | 2026-11-26 | [HUMAN] pick 2–3 per error type from `runs/<draft run>/grid_error_types_do_not_open_while_labelling.csv` (written by the grid report). |
-| G9 | **GATE 9** | todo | | | | |
+| P9.1 | Variance | review | Rahul Vishnuvardhana | branch grid-results-and-archiving | 2026-11-30 | Explorer job 12266652 (main at e2d6c18, clean; 1 h 48 min): three cache-off repeats of R1 on the 40-question midterm subset, each from a fresh index (archived per repeat), V2 run on each repeat; `docs/RESULTS_VARIANCE.md`. Every repeat identical: R1-V0 28/40 and R1-V2 30/40 in all three (SD 0.0 pp), same outcome per question 40/40, same draft text 38/40 (the other 2, `financebench_id_00735` and `01079`, failed generation in every repeat; they also failed in the grid's R1 run, checked on its drafts). Same accuracy as the grid run on those 40 questions (28/40, 30/40), totals only; the grid drafts came from commit 7309952 in an earlier job, the repeats from e2d6c18. Cache off verified: about 45 s per draft, no cache reads or writes by the drafts or the verifier (the 2 cache files written during the job date from the report phase, the judge's cache being on), the same 1,626,153 input tokens per repeat. Caveat: requests went one at a time to one vLLM server in one job; under these conditions at T=0 we saw no run-to-run variation (3 repeats x 40 questions). This does not show that concurrent or batched serving, or another server, is deterministic. No run fetched a filing (0 in all four runs), so the fresh-index precaution was not exercised. |
+| P9.2 | Error-type figure | in-progress | Rahul Vishnuvardhana | branch grid-results-and-archiving | 2026-11-30 | (a) Rule-based error types per cell computed (Explorer job 12266652 (main at e2d6c18, clean; 1 h 48 min)): Figure G-1(a) in `docs/RESULTS_GRID.md`, `docs/figures/grid_error_types.tex`. (b) waits for `final_labels.jsonl` (`runs/labels/ai_double/`, not on the cluster) and its caption (the labels are AI labels, DECISIONS 2026-11-27). |
+| P9.3 | Paired tests | review | Rahul Vishnuvardhana | branch grid-results-and-archiving | 2026-11-30 | Table G-B (9 planned pairs, Holm) computed on the test grid by Explorer job 12266652 (main at e2d6c18, clean; 1 h 48 min): `docs/RESULTS_GRID.md`. |
+| P9.4 | Confidence intervals | review | Rahul Vishnuvardhana | branch grid-results-and-archiving | 2026-11-30 | bootstrap 95% CIs on every rate computed on the test grid by Explorer job 12266652 (main at e2d6c18, clean; 1 h 48 min): `docs/RESULTS_GRID.md`. |
+| P9.5 | Flip matrices | review | Rahul Vishnuvardhana | branch grid-results-and-archiving | 2026-11-30 | Table G-C (3 x 3 flip matrices) computed on the test grid by Explorer job 12266652 (main at e2d6c18, clean; 1 h 48 min): `docs/RESULTS_GRID.md`. |
+| P9.6 | Cost and latency | review | Rahul Vishnuvardhana | branch grid-results-and-archiving | 2026-11-30 | Table G-E (latency, tokens, cost) computed on the test grid by Explorer job 12266652 (main at e2d6c18, clean; 1 h 48 min): `docs/RESULTS_GRID.md`. |
+| P9.7 | Examples | todo | Rahul Vishnuvardhana |  | 2026-11-30 | [HUMAN] pick 2–3 per error type from `runs/<draft run>/grid_error_types_do_not_open_while_labelling.csv`, written by job 12266652's grid report into both grid draft runs on the cluster (checked: present in `2026-11-22_r0_v0_7309952` and `2026-11-22_r1_v0_7309952`). |
+| G9 | **GATE 9** | blocked | |  | 2026-11-30 | `uv run finqa report` runs every report, but cannot exit 0 on any clone we can read yet (both cluster clones): the pinned midterm runs (2026-11-08, 2026-11-07) are not on the cluster (DECISIONS 2026-11-30, open); P9.2(b) and P9.7 also pending. |
 
 
 ## Phase 10: Demo
@@ -334,3 +334,4 @@ One line per merged PR or completed session, newest at the bottom: `YYYY-MM-DD �
 - 2026-11-27 · — · P5.4 · 200 sampled test claims labelled by the disclosed AI annotator; 33 uncertain rows to check by a human
 - 2026-11-27 · — · P5.4–P5.6, G5 · No human review: second AI annotator, kappa 0.98 (correct), 1 disagreement AI-adjudicated; Gate 5 closed with AI labels (disclosed)
 - 2026-11-29 · Rahul Vishnuvardhana · P9.1 · Freeze exception approved (cache-off option, `--repeat` run IDs, `configs/variance/`; 40-question midterm subset; temperature 0 kept): code, variance report and 21 tests (DECISIONS 2026-11-29). Grid runs copied to my Explorer scratch, checksums identical to the P4.8 runs
+- 2026-11-30 · Rahul Vishnuvardhana · P8.1, P9.1–P9.6, G8 · Explorer job 12266652 on clean main: variance reruns (three cache-off repeats, identical results at T=0 with sequential requests, SD 0) and the grid report (coverage, paired tests, flips, cost, rule-based error types); report writes now archive what they replace, the m1 report reads only its pinned midterm runs, and the grid report puts the coverage table into RESULTS.md as a block (DECISIONS 2026-11-30). Gate 9 blocked on the midterm runs

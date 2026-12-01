@@ -36,6 +36,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from pydantic import BaseModel, Field, ValidationError
 
 from finqa.config import BASE_CONFIG, load_config
+from finqa.eval import outputs
 from finqa.ingestion import financebench
 from finqa.llm import LLM
 from finqa.schemas import Period, Unit
@@ -440,7 +441,7 @@ def main() -> int:
         "thinking": cfg.model.thinking,
         "temperature": cfg.model.temperature,
     }
-    REPORT.write_text(render_report(summary, results, meta), encoding="utf-8")
+    outputs.write(REPORT, render_report(summary, results, meta))
     print(
         f"\nTool calls {_pct(summary['valid_tool_calls'], summary['tool_calls'])}; "
         f"structured {_pct(summary['structured_valid'], summary['questions'])}. "
