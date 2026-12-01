@@ -123,6 +123,12 @@ def build_report(
         "## 1. Does R0 follow the excerpt or its memory?",
         "",
         *perturbed_table(perturbed, control, tiers),
+        "",
+        "Scale slips (USD claim written at the question's scale, scored at that scale; "
+        "DECISIONS 2026-12-01 point 6): perturbed "
+        + _rate(perturbed, lambda r: r.scale_slip)
+        + (f", control {_rate(control, lambda r: r.scale_slip)}" if control else "")
+        + ".",
     ]
     if s0 is not None:
         out += ["", "## 2. Memory where the model remembers", "", *memory_table(perturbed, s0)]
