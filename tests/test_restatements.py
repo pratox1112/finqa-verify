@@ -19,6 +19,7 @@ from finqa.ingestion.xbrl import Fact, Metric
 from finqa.rq2.restatements import (
     ABSOLUTE_FLOORS,
     MATERIALITY_FLOOR,
+    MINIMUM_BASE,
     Case,
     case_for,
     company_cases,
@@ -76,7 +77,9 @@ def test_the_floor_rejects_revisions_smaller_than_it() -> None:
 
 def test_a_lower_floor_finds_the_known_pension_reclassification() -> None:
     cases = company_cases(COMPANY, METRICS, INDEXED, floor=0.01, root=ROOT, include_ratios=True)
-    fy2017 = next(c for c in cases if (c.period_start, c.period_end) == ("2017-01-01", "2017-12-31"))
+    fy2017 = next(
+        c for c in cases if (c.period_start, c.period_end) == ("2017-01-01", "2017-12-31")
+    )
     assert fy2017.metric == "operating_income"
     assert fy2017.original_value == 7_820_000_000.0
     assert fy2017.restated_value == 7_692_000_000.0
@@ -88,7 +91,9 @@ def test_a_lower_floor_finds_the_known_pension_reclassification() -> None:
 
 def test_original_is_the_earliest_indexed_filing_and_restated_the_latest() -> None:
     cases = company_cases(COMPANY, METRICS, INDEXED, floor=0.01, root=ROOT, include_ratios=True)
-    fy2016 = next(c for c in cases if (c.period_start, c.period_end) == ("2016-01-01", "2016-12-31"))
+    fy2016 = next(
+        c for c in cases if (c.period_start, c.period_end) == ("2016-01-01", "2016-12-31")
+    )
     # Reported unchanged in the FY2016 and FY2017 10-Ks, recast in the FY2018 one.
     assert fy2016.original_value == 7_223_000_000.0
     assert fy2016.original_accession == FY2016_10K
@@ -101,12 +106,17 @@ def test_original_is_the_earliest_indexed_filing_and_restated_the_latest() -> No
 
 def test_a_period_in_only_one_indexed_filing_is_not_a_case() -> None:
     # Without the recasting filing there is one value left, which no question can contrast.
-    assert company_cases(COMPANY, METRICS, {FY2018_10K}, floor=0.01, root=ROOT, include_ratios=True) == []
+    assert (
+        company_cases(COMPANY, METRICS, {FY2018_10K}, floor=0.01, root=ROOT, include_ratios=True)
+        == []
+    )
 
 
 def test_values_in_filings_outside_the_index_are_ignored() -> None:
     # Drop the FY2018 10-K: the remaining two filings both report 2016 as $7,223M.
-    cases = company_cases(COMPANY, METRICS, INDEXED - {FY2018_10K}, floor=0.01, root=ROOT, include_ratios=True)
+    cases = company_cases(
+        COMPANY, METRICS, INDEXED - {FY2018_10K}, floor=0.01, root=ROOT, include_ratios=True
+    )
     assert not [c for c in cases if c.period_end == "2016-12-31"]
 
 
@@ -143,27 +153,52 @@ def test_a_per_share_move_over_the_absolute_floor_is_kept() -> None:
 def test_units_without_an_absolute_floor_use_the_relative_one_alone() -> None:
     # A dollar amount is held to the 5% floor only: no absolute threshold to clear.
     assert "USD" not in ABSOLUTE_FLOORS
-    group = synthetic([(100.0, "a", "2021-01-01"), (120.0, "b", "2022-01-01")])
+    group = synthetic([(100e6, "a", "2021-01-01"), (120e6, "b", "2022-01-01")])
     assert case_for("X", "1", OPERATING_INCOME, group, {"a", "b"}, floor=0.05) is not None
 
 
 def test_a_value_that_returns_to_the_original_is_not_a_conflict() -> None:
-    group = synthetic([(100.0, "a", "2021-01-01"), (200.0, "b", "2022-01-01"), (100.0, "c", "2023-01-01")])
+    group = synthetic(
+        [(100e6, "a", "2021-01-01"), (200e6, "b", "2022-01-01"), (100e6, "c", "2023-01-01")]
+    )
     assert case_for("X", "1", OPERATING_INCOME, group, {"a", "b", "c"}, floor=0.10) is None
 
 
 def test_more_than_two_reported_values_is_flagged() -> None:
-    group = synthetic([(100.0, "a", "2021-01-01"), (150.0, "b", "2022-01-01"), (200.0, "c", "2023-01-01")])
+    group = synthetic(
+        [(100e6, "a", "2021-01-01"), (150e6, "b", "2022-01-01"), (200e6, "c", "2023-01-01")]
+    )
     case = case_for("X", "1", OPERATING_INCOME, group, {"a", "b", "c"}, floor=0.10)
     assert case is not None
     assert case.distinct_values == 3
     assert case.revised_more_than_once is True
-    assert case.original_value == 100.0 and case.restated_value == 200.0
+    assert case.original_value == 100e6 and case.restated_value == 200e6
 
 
 def test_a_zero_original_is_skipped_rather_than_dividing_by_zero() -> None:
-    group = synthetic([(0.0, "a", "2021-01-01"), (500.0, "b", "2022-01-01")])
+    group = synthetic([(0.0, "a", "2021-01-01"), (500e6, "b", "2022-01-01")])
     assert case_for("X", "1", OPERATING_INCOME, group, {"a", "b"}, floor=0.10) is None
+
+
+def test_a_dollar_base_below_the_minimum_is_a_tagging_artifact_not_a_restatement() -> None:
+    # Amcor's Q3 FY2019 10-Q tags net income as -34 dollars (a pre-merger shell entity)
+    # against $112.6M later: a 3,311,765x "change" (DECISIONS 2026-12-01).
+    assert MINIMUM_BASE["USD"] == 1_000_000.0
+    group = synthetic([(-34.0, "a", "2021-01-01"), (112_600_000.0, "b", "2022-01-01")])
+    assert case_for("X", "1", OPERATING_INCOME, group, {"a", "b"}, floor=0.05) is None
+
+
+def test_a_dollar_base_over_the_minimum_is_kept() -> None:
+    group = synthetic([(2_000_000.0, "a", "2021-01-01"), (3_000_000.0, "b", "2022-01-01")])
+    assert case_for("X", "1", OPERATING_INCOME, group, {"a", "b"}, floor=0.05) is not None
+
+
+def test_units_without_a_base_floor_are_not_held_to_one() -> None:
+    # A per-share value of $2.34 is a real line item; only dollars have a base floor.
+    assert "USD/share" not in MINIMUM_BASE
+    per_share = Metric("eps_diluted", "USD/share", "duration", ("EarningsPerShareDiluted",))
+    group = synthetic([(2.34, "a", "2021-01-01"), (2.54, "b", "2022-01-01")], unit="USD/share")
+    assert case_for("X", "1", per_share, group, {"a", "b"}, floor=0.05) is not None
 
 
 def make_case(metric: str, concept: str, filings: int, end: str = "2022-12-31") -> Case:

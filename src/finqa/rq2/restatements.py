@@ -11,6 +11,9 @@ Selection rules (DECISIONS 2026-12-01):
   `MATERIALITY_FLOOR` (relative) *and*, for units in `ABSOLUTE_FLOORS`, by at least that
   absolute amount. A relative floor alone passes trivial moves on a near-zero base: diluted
   EPS going -0.02 to -0.04 is a two-cent revision, not a conflict worth asking about.
+- **Base floor.** The originally reported value must itself be a plausible line item
+  (`MINIMUM_BASE`). A dollar figure below $1M is a tagging artifact at these companies, and
+  the relative change measured against it is noise of any size.
 - **Derived ratios are out.** A ratio is computed, not printed as a line item, so a question
   about one asks the model to calculate rather than retrieve, and the ratio moves whenever
   either input does. `--with-ratios` puts them back for inspection.
@@ -46,6 +49,11 @@ MATERIALITY_FLOOR = 0.05  # relative; DECISIONS 2026-12-01
 # enough because values sit near zero (DECISIONS 2026-12-01). Units absent from this map
 # are held to the relative floor only.
 ABSOLUTE_FLOORS = {"USD/share": 0.10}
+# Smallest originally reported value, by unit, that is a real consolidated line item rather
+# than a tagging artifact (DECISIONS 2026-12-01). Amcor's Q3 FY2019 10-Q tags net income as
+# -34 dollars, a pre-merger shell entity, against $112.6M in every later filing; relative
+# change against such a base is meaningless. Units absent from this map have no base floor.
+MINIMUM_BASE = {"USD": 1_000_000.0}
 RATIO_UNITS = frozenset({"%"})  # derived ratios, not line items printed in a filing
 CONFLICT_KINDS = ("error_correction", "reclassification", "unclear")
 SHEET_PATH = DATA_DIR.parent / "runs" / "rq2" / "restatement_candidates.csv"
@@ -115,8 +123,8 @@ def case_for(
     if len({f.accession for f in found}) < 2:
         return None  # only one indexed filing: the other value is not retrievable
     original, restated = found[0], found[-1]
-    if original.value == 0:
-        return None  # no meaningful relative change against zero
+    if abs(original.value) < max(MINIMUM_BASE.get(metric.unit, 0.0), 1e-12):
+        return None  # a zero or artifact base makes relative change meaningless
     moved = abs(restated.value - original.value)
     if moved < ABSOLUTE_FLOORS.get(metric.unit, 0.0):
         return None  # a large relative move on a near-zero base is not a material one
