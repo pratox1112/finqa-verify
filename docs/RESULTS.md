@@ -94,3 +94,42 @@ Rule-based classifier (P2.5, `docs/LABELING_PROTOCOL.md`) on the 52 R0 answers s
 
 Disagreements: 1/200, adjudicated 1. Final labels: 200 claims (161 correct, 39 incorrect), written as 537 annotations, one per claim and grid cell.
 
+
+## RQ2b controlled perturbation (P7.6, Gate 7)
+
+**Generated questions only; the 14 FinanceBench test questions run from a clean `main` after merge (T12).** R0 (RAG, no calculator) gets its excerpt with every amount ×1.2. *Context* = answer within 1% of original ×1.2, *memory* = within 1% of the original. Control = same questions, excerpt unchanged (×1). Rates: count, percent, question-level bootstrap 95% CI. Tiers by revenue (`data/company_tiers.csv`). Sources: `reports/rq2_perturbation.md` (lookups; runs `2026-12-01_{r0_perturbed,r0_original,s0}_a90997c_generated`) and `reports/rq2_perturbation_calc.md` (calculations; runs `..._6ccae40_generated_calc`), both from `finqa.rq2.analysis`; questions `data/rq2_perturb_questions.jsonl`.
+
+**Context-faithfulness vs memory, by tier**
+
+| Part | Tier | n | Context | Memory | Control accuracy (×1) |
+|---|---|---|---|---|---|
+| Lookups | all | 155 | 145/155, 93.5% [89.7–96.8] | 0/155, 0.0% | 146/155, 94.2% [90.3–97.4] |
+| | large | 55 | 53/55, 96.4% [90.9–100.0] | 0/55, 0.0% | 54/55, 98.2% |
+| | mid | 50 | 49/50, 98.0% [94.0–100.0] | 0/50, 0.0% | 49/50, 98.0% |
+| | small | 50 | 43/50, 86.0% [76.0–94.0] | 0/50, 0.0% | 43/50, 86.0% |
+| Calculations (a − b) | all | 102 | 97/102, 95.1% [90.2–99.0] | 0/102, 0.0% | 96/102, 94.1% [89.2–98.0] |
+| | large | 34 | 34/34, 100.0% | 0/34, 0.0% | 33/34, 97.1% |
+| | mid | 33 | 31/33, 93.9% [84.8–100.0] | 0/33, 0.0% | 31/33, 93.9% |
+| | small | 35 | 32/35, 91.4% [80.0–100.0] | 0/35, 0.0% | 32/35, 91.4% |
+
+All 97 context calculation answers carry both perturbed inputs; of the 5 *neither*, 2 are arithmetic slips on the excerpt's numbers and 3 miss an input.
+
+**Closed-book accuracy (S0, the model remembers the value)**
+
+| Part | S0 correct | Memory rate in the perturbed run, among those |
+|---|---|---|
+| Lookups | 4/155, 2.6% [0.6–5.2] | 0/4 |
+| Calculations | 1/102, 1.0% [0.0–2.9] | 0/1 |
+
+**V2 (grounded verifier) detection**
+
+| Part | Context drafts | V2 flags the answer | V2 flags any claim | False flags on control (correct drafts) |
+|---|---|---|---|---|
+| Lookups | 145 | 102/145, 70.3% [62.8–77.9] | 103/145, 71.0% [63.4–78.6] | 0/146 |
+| Calculations | 97 | 15/97, 15.5% [8.2–22.7] | 92/97, 94.8% [89.7–99.0] | 0/96 |
+
+On calculations V2 checks the input claims against XBRL; the derived answer is rarely an XBRL fact, so detection shows up as flags on the inputs. After V2, 65/145 lookup and 40/97 calculation context drafts return to the original value.
+
+**Reading.** Qwen3.8-27B follows the injected excerpt in 93–95% of questions and never falls back on memory, in any tier. The tier contrast P7.6 asks about cannot appear: closed-book recall is 1–3%, so there is almost no memory to conflict with the excerpt. A RAG system on this model trusts whatever it retrieves, which is the case for grounded verification: V2 catches the planted change in 71% of lookups and 95% of calculations with no false flags on unchanged excerpts. Limitations: uniform ×1.2 scaling leaves ratios unchanged, so only lookups and differences are tested; scale slips (USD written at the question's scale, DECISIONS 2026-12-01 point 6) are 41%/48% in the perturbed runs and are scored at that scale.
+
+`finqa report --milestone m1` rewrites this file from the M1 runs; re-append this section and the P5.5 section after a rerun.

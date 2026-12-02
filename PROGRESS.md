@@ -197,7 +197,7 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 | P7.4 | Company tiers | in-progress | Dheepak Karan Elumalai Santhakumari | feature/perturbation | 2026-12-01 | By revenue, not market cap (DECISIONS 2026-12-01): `finqa.rq2.tiers` → `data/company_tiers.csv`, 11 large / 10 mid / 10 small, offline from the XBRL cache. |
 | P7.5 | Closed-book baseline | in-progress | Dheepak Karan Elumalai Santhakumari | feature/perturbation | 2026-12-01 | `configs/rq2/s0.yaml` via `finqa.rq2.run draft`; generated part run 2026-12-01: S0 recalls 4/155 (2.6%). |
 | P7.6 | Analysis | in-progress | Dheepak Karan Elumalai Santhakumari | feature/perturbation | 2026-12-01 | `finqa.rq2.analysis` → `reports/rq2_perturbation.md` (context/memory per tier with CIs, memory vs S0 recall, V2 flags). Generated part: R0 follows the excerpt 145/155 (93.5%), memory 0/155; V2 flags 102/145 context answers and restores the filing value on 65, 0/146 false flags on the control. Calculations (102, `reports/rq2_perturbation_calc.md`): context 95.1%, memory 0, V2 flags an input claim on 94.8%, 0/96 false flags. FinanceBench part after the merge. |
-| G7 | **GATE 7** | todo | | | | |
+| G7 | **GATE 7** | in-progress | Dheepak Karan Elumalai Santhakumari | feature/perturbation | 2026-12-02 | RQ2b table in `docs/RESULTS.md` (generated lookups + calculations); FinanceBench rows after the merge. |
 
 
 ## Phase 8: Verification coverage
@@ -334,6 +334,7 @@ One line per merged PR or completed session, newest at the bottom: `YYYY-MM-DD �
 - 2026-11-27 · — · P5.4 · 200 sampled test claims labelled by the disclosed AI annotator; 33 uncertain rows to check by a human
 - 2026-11-27 · — · P5.4–P5.6, G5 · No human review: second AI annotator, kappa 0.98 (correct), 1 disagreement AI-adjudicated; Gate 5 closed with AI labels (disclosed)
 - 2026-11-29 · Rahul Vishnuvardhana · P9.1 · Freeze exception approved (cache-off option, `--repeat` run IDs, `configs/variance/`; 40-question midterm subset; temperature 0 kept): code, variance report and 21 tests (DECISIONS 2026-11-29). Grid runs copied to my Explorer scratch, checksums identical to the P4.8 runs
+- 2026-12-02 · Dheepak Karan Elumalai Santhakumari · P7.6, G7 · RQ2b results table in docs/RESULTS.md (context vs memory by tier, S0 recall, V2 detection, both generated parts) · branch feature/perturbation
 - 2026-12-01 · Dheepak Karan Elumalai Santhakumari · P7.1, P7.3, P7.6 · 102 generated calculations (NWC, FCF) run on Brev; input check; V2 any-claim flags; reports/rq2_perturbation_calc.md (DECISIONS 2026-12-01 point 8) · branch feature/perturbation
 - 2026-12-01 · Dheepak Karan Elumalai Santhakumari · P7.3, P7.5, P7.6 · generated part run on Brev (155 x r0_original, r0_perturbed, V2 on both, s0); scale-slip scoring; reports/rq2_perturbation.md (DECISIONS 2026-12-01 points 6-7) · branch feature/perturbation
 - 2026-12-01 · Dheepak Karan Elumalai Santhakumari · P7.4, P7.6 · tiers by revenue (data/company_tiers.csv), analysis report code; generated part may run from the branch (DECISIONS 2026-12-01) · branch feature/perturbation
