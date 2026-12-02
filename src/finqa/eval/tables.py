@@ -17,7 +17,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from finqa.eval import stats
+from finqa.eval import outputs, stats
 from finqa.eval.scoring import AnswerScore, Gold, Judge, score_draft, score_verified
 from finqa.generators.base import Question
 from finqa.schemas import Draft, VerifiedResult
@@ -91,7 +91,8 @@ def _row(q: Question, s: AnswerScore, latency: float, t_in: int, t_out: int, fai
 
 
 def write_rows(rows: Sequence[Row], path: Path) -> None:
-    path.write_text("".join(json.dumps(asdict(r)) + "\n" for r in rows), encoding="utf-8")
+    """Scored rows as JSON lines; an earlier, different file is archived first."""
+    outputs.write(path, "".join(json.dumps(asdict(r)) + "\n" for r in rows))
 
 
 def read_rows(path: Path) -> list[Row]:

@@ -30,7 +30,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from finqa.config import Config
-from finqa.eval import stats, tables
+from finqa.eval import outputs, stats, tables
 from finqa.eval.runner import RunRefused, read_jsonl
 from finqa.eval.scoring import Gold, Judge, load_errata, load_gold, with_errata
 from finqa.generators.base import Question
@@ -231,11 +231,8 @@ def report_p3(
             "finish the runs first"
         )
     assert cfg is not None
-    docs_dir.mkdir(parents=True, exist_ok=True)
     path = docs_dir / RESULTS_FILE
     run_ids = {label: run_dir.name for label, (run_dir, _) in found.items()}
-    path.write_text(
-        results_markdown(rows, run_ids, commit, cfg, errata_rows, corrected), encoding="utf-8"
-    )
+    outputs.write(path, results_markdown(rows, run_ids, commit, cfg, errata_rows, corrected))
     print(f"P3 report: {len(questions)} questions per arm -> {path}")
     return 0
