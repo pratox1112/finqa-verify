@@ -51,6 +51,18 @@ from finqa.rq2.restatements import SHEET_PATH, Case, EventKey, all_cases, group_
 CAP_PER_COMPANY = 2  # DECISIONS 2026-12-01: 2 events per company
 CHUNKS_DIR = DATA_DIR / "chunks"  # what retrieval searches; see `retrievable`
 MIN_MATCH_DIGITS = 3  # DECISIONS 2026-12-01: "2" is not evidence that a value is printed
+
+# Cases the spot-check proved are not restatements, kept here by id so that what was removed,
+# and why, is visible rather than quietly missing from the data (DECISIONS 2026-12-01).
+EXCLUDED = {
+    "rq2_pepsico_20191228_12m_restructuring_costs": (
+        "Not a restatement. PepsiCo's FY2021 10-K tags FY2019 RestructuringCharges as -$2M "
+        "where the FY2019 and FY2020 10-Ks both report $373M, and its own Note 3 still "
+        "discusses restructuring and impairment charges normally: a filer tagging artifact. "
+        "It survives the 3-digit match only because the thousands form of -$2M, '2,000', "
+        "happens to appear in a filing printed in millions."
+    ),
+}
 QUESTIONS_PATH = DATA_DIR / "rq2_restatements.jsonl"
 QUESTION_TYPE = "single_fact"  # splits.json vocabulary; every template asks for one value
 
@@ -231,9 +243,9 @@ def select(
 ) -> list[Case]:
     """One headline case per event, at most `cap` events per company, biggest move first.
 
-    Only cases whose both values are printed in the index are considered, so an event is
-    represented by a line item the agent can actually find rather than dropped because its
-    largest move happens to be XBRL-only.
+    Only cases whose both values are printed in the index are considered, and cases listed
+    in `EXCLUDED` are left out, so an event is represented by a line item the agent can
+    actually find rather than dropped because its largest move happens to be XBRL-only.
 
     Events are ranked by *absolute* change (DECISIONS 2026-12-01): relative change promotes
     small-base oddities, and an event worth asking about is one where a reader would notice
@@ -242,7 +254,8 @@ def select(
     """
     by_company: dict[str, list[Case]] = {}
     for key, cases in events.items():
-        usable = [c for c in cases if retrievable(c, root)] if require_retrievable else cases
+        usable = [c for c in cases if retrievable(c, root)] if require_retrievable else list(cases)
+        usable = [c for c in usable if question_id(c) not in EXCLUDED]
         if not usable:
             continue  # neither value is in the text; the question would be unanswerable
         by_company.setdefault(key[0], []).append(headline(usable))

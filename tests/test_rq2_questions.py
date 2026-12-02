@@ -7,6 +7,7 @@ import pytest
 
 from finqa.rq2.questions import (
     CAP_PER_COMPANY,
+    EXCLUDED,
     MIN_MATCH_DIGITS,
     QUESTION_TYPE,
     RestatementQuestion,
@@ -358,3 +359,19 @@ def test_the_filter_can_be_turned_off_for_inspection(tmp_path: Path) -> None:
         root=tmp_path,
     )
     assert len(kept) == 1
+
+
+def test_a_case_the_spot_check_rejected_is_excluded_by_id(tmp_path: Path) -> None:
+    # PepsiCo's FY2019 restructuring is a tagging artifact, not a restatement
+    # (DECISIONS 2026-12-01); it is named so the removal is visible, with its reason.
+    assert "rq2_pepsico_20191228_12m_restructuring_costs" in EXCLUDED
+    assert "Not a restatement" in EXCLUDED["rq2_pepsico_20191228_12m_restructuring_costs"]
+    rejected = case(
+        company="PepsiCo",
+        metric="restructuring_costs",
+        start="2018-12-30",
+        end="2019-12-28",
+        values=(373e6, -2e6),
+    )
+    assert question_id(rejected) in EXCLUDED
+    assert select(group_by_event([rejected]), cap=2, require_retrievable=False) == []
