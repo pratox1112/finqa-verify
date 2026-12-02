@@ -123,13 +123,15 @@ All 97 context calculation answers carry both perturbed inputs; of the 5 *neithe
 
 **V2 (grounded verifier) detection**
 
-| Part | Context drafts | V2 flags the answer | V2 flags any claim | False flags on control (correct drafts) |
-|---|---|---|---|---|
-| Lookups | 145 | 102/145, 70.3% [62.8–77.9] | 103/145, 71.0% [63.4–78.6] | 0/146 |
-| Calculations | 97 | 15/97, 15.5% [8.2–22.7] | 92/97, 94.8% [89.7–99.0] | 0/96 |
+*Catches* = a V2 check failed on the claim in round 1, before any revision; *still flagged* = it still fails after V2's revisions (DECISIONS 2026-12-02 point 9).
 
-On calculations V2 checks the input claims against XBRL; the derived answer is rarely an XBRL fact, so detection shows up as flags on the inputs. After V2, 65/145 lookup and 40/97 calculation context drafts return to the original value.
+| Part | Context drafts | V2 catches the answer | V2 catches any claim | Still flagged after revising | Back to the original value after V2 |
+|---|---|---|---|---|---|
+| Lookups | 145 | 141/145, 97.2% [94.5–99.3] | 142/145, 97.9% [95.2–100.0] | 103/145, 71.0% | 65/145 |
+| Calculations | 97 | 0/97, 0.0% | 97/97, 100.0% | 92/97, 94.8% | 40/97 |
 
-**Reading.** Qwen3.8-27B follows the injected excerpt in 93–95% of questions and never falls back on memory, in any tier. The tier contrast P7.6 asks about cannot appear: closed-book recall is 1–3%, so there is almost no memory to conflict with the excerpt. A RAG system on this model trusts whatever it retrieves, which is the case for grounded verification: V2 catches the planted change in 71% of lookups and 95% of calculations with no false flags on unchanged excerpts. Limitations: uniform ×1.2 scaling leaves ratios unchanged, so only lookups and differences are tested; scale slips (USD written at the question's scale, DECISIONS 2026-12-01 point 6) are 41%/48% in the perturbed runs and are scored at that scale.
+On calculations V2 checks the input claims against XBRL; the derived answer is not an XBRL fact, so detection shows up on the inputs. **Control (excerpt unchanged):** V2 changes no correct answer (146/146 and 96/96 stay correct) and none stays flagged. It does catch 59/146 correct lookup drafts and 36/96 correct calculation drafts; all 59 and 35 of the 36 are scale slips (claim value not in full units, a real schema error the revision fixes), the other one a reversed claim expression (`pc-0087`). V2 also fixes 8/9 wrong control lookups.
+
+**Reading.** Qwen3.8-27B follows the injected excerpt in 93–95% of questions and never falls back on memory, in any tier. The tier contrast P7.6 asks about cannot appear: closed-book recall is 1–3%, so there is almost no memory to conflict with the excerpt. A RAG system on this model trusts whatever it retrieves, which is the case for grounded verification: V2 catches the planted change on 97% of lookups and 100% of calculations (through the inputs) and changes no correct answer on unchanged excerpts. Catching is not fixing: the revision returns the filing value on 65/145 lookups and 40/97 calculations, and the rest stay flagged. Limitations: uniform ×1.2 scaling leaves ratios unchanged, so only lookups and differences are tested; scale slips (USD written at the question's scale, DECISIONS 2026-12-01 point 6) are 41%/48% in the perturbed runs and are scored at that scale.
 
 `finqa report --milestone m1` rewrites this file from the M1 runs; re-append this section and the P5.5 section after a rerun.

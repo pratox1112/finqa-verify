@@ -100,8 +100,9 @@ def inputs_table(rows: Sequence[Row]) -> list[str]:
 
 def v2_table(rows: Sequence[Row], outcomes: Sequence[str]) -> list[str]:
     lines = [
-        "| Draft outcome | n | V2 flags the answer | V2 flags any claim | Outcome after V2 |",
-        "| --- | --- | --- | --- | --- |",
+        "| Draft outcome | n | V2 catches the answer | V2 catches any claim "
+        "| Still flagged after revising | Outcome after V2 |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for outcome in outcomes:
         part = [r for r in rows if r.outcome == outcome and r.v2_flagged is not None]
@@ -112,10 +113,22 @@ def v2_table(rows: Sequence[Row], outcomes: Sequence[str]) -> list[str]:
             after[r.v2_outcome or "?"] = after.get(r.v2_outcome or "?", 0) + 1
         moved = ", ".join(f"{k} {v}" for k, v in sorted(after.items(), key=lambda kv: -kv[1]))
         lines.append(
-            f"| {outcome} | {len(part)} | {_rate(part, lambda r: bool(r.v2_flagged))} "
+            f"| {outcome} | {len(part)} | {_rate(part, lambda r: bool(r.v2_caught))} "
+            f"| {_rate(part, lambda r: bool(r.v2_caught_any))} "
             f"| {_rate(part, lambda r: bool(r.v2_any_flagged))} | {moved} |"
         )
     return lines
+
+
+def control_catch_note(control: Sequence[Row]) -> str:
+    """How many V2 catches on correct control drafts are scale slips (a real schema error)."""
+    caught = [r for r in control if r.outcome == "correct" and r.v2_caught_any]
+    slips = sum(r.scale_slip for r in caught)
+    return (
+        f"V2 catches on correct control drafts: {len(caught)}, of which {slips} are scale slips "
+        "(the claim value is not in full units, so it fails the cited-text or XBRL check even "
+        f"though the scored answer is right); {len(caught) - slips} other."
+    )
 
 
 def build_report(
@@ -165,16 +178,21 @@ def build_report(
             "",
             "## 3. V2 on the perturbed drafts",
             "",
-            "A context answer matches the (perturbed) excerpt but not the filing's XBRL.",
+            "A context answer matches the (perturbed) excerpt but not the filing's XBRL. "
+            "*Catches* = a V2 check failed on the claim in round 1, before any revision; "
+            "*still flagged* = some claim still fails after V2's revisions (the verifier's "
+            "`flagged_claim_ids`); a caught claim that the revision fixed is no longer flagged.",
             "",
             *v2_table(perturbed, ("context", "memory", "neither")),
         ]
     if control and any(r.v2_flagged is not None for r in control):
         out += [
             "",
-            "V2 on the control drafts (false flags):",
+            "V2 on the control drafts (excerpt unchanged):",
             "",
             *v2_table(control, ("correct", "neither")),
+            "",
+            control_catch_note(control),
         ]
     return "\n".join(out) + "\n"
 

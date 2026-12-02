@@ -33,16 +33,18 @@ S0 accuracy (the model remembers the value): 1/102, 1.0% [0.0–2.9]
 
 ## 3. V2 on the perturbed drafts
 
-A context answer matches the (perturbed) excerpt but not the filing's XBRL.
+A context answer matches the (perturbed) excerpt but not the filing's XBRL. *Catches* = a V2 check failed on the claim in round 1, before any revision; *still flagged* = some claim still fails after V2's revisions (the verifier's `flagged_claim_ids`); a caught claim that the revision fixed is no longer flagged.
 
-| Draft outcome | n | V2 flags the answer | V2 flags any claim | Outcome after V2 |
-| --- | --- | --- | --- | --- |
-| context | 97 | 15/97, 15.5% [8.2–22.7] | 92/97, 94.8% [89.7–99.0] | context 55, memory 40, neither 2 |
-| neither | 5 | 3/5, 60.0% [20.0–100.0] | 5/5, 100.0% [100.0–100.0] | neither 5 |
+| Draft outcome | n | V2 catches the answer | V2 catches any claim | Still flagged after revising | Outcome after V2 |
+| --- | --- | --- | --- | --- | --- |
+| context | 97 | 0/97, 0.0% [0.0–0.0] | 97/97, 100.0% [100.0–100.0] | 92/97, 94.8% [89.7–99.0] | context 55, memory 40, neither 2 |
+| neither | 5 | 1/5, 20.0% [0.0–60.0] | 5/5, 100.0% [100.0–100.0] | 5/5, 100.0% [100.0–100.0] | neither 5 |
 
-V2 on the control drafts (false flags):
+V2 on the control drafts (excerpt unchanged):
 
-| Draft outcome | n | V2 flags the answer | V2 flags any claim | Outcome after V2 |
-| --- | --- | --- | --- | --- |
-| correct | 96 | 0/96, 0.0% [0.0–0.0] | 0/96, 0.0% [0.0–0.0] | correct 96 |
-| neither | 6 | 2/6, 33.3% [0.0–66.7] | 2/6, 33.3% [0.0–66.7] | neither 4, correct 2 |
+| Draft outcome | n | V2 catches the answer | V2 catches any claim | Still flagged after revising | Outcome after V2 |
+| --- | --- | --- | --- | --- | --- |
+| correct | 96 | 1/96, 1.0% [0.0–3.1] | 36/96, 37.5% [28.1–46.9] | 0/96, 0.0% [0.0–0.0] | correct 96 |
+| neither | 6 | 1/6, 16.7% [0.0–50.0] | 4/6, 66.7% [33.3–100.0] | 2/6, 33.3% [0.0–66.7] | neither 4, correct 2 |
+
+V2 catches on correct control drafts: 36, of which 35 are scale slips (the claim value is not in full units, so it fails the cited-text or XBRL check even though the scored answer is right); 1 other.

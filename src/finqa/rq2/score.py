@@ -27,8 +27,10 @@ draft's claims carry. *context* = both perturbed cells, *memory* = both original
 *mixed* = one of each, *missing* = not both. A *neither* answer with context inputs is an
 arithmetic slip on the excerpt's numbers, not a memory answer.
 
-A V2 file in the run adds, per question, whether V2 flagged the answer claim and where the
-answer ended up after V2's revisions (the same outcomes).
+A V2 file in the run adds, per question, whether V2 caught the answer claim (some check
+failed in round 1, before any revision), whether it caught any claim, whether a claim is
+still flagged after V2's revisions (VerifiedResult.flagged_claim_ids holds only what still
+fails at the end), and where the answer ended up after the revisions (the same outcomes).
 
     uv run python -m finqa.rq2.run score --run <run_id>
 """
@@ -99,8 +101,10 @@ class Row:
     value: float | None
     outcome: str
     scale_slip: bool = False
-    v2_flagged: bool | None = None
-    v2_any_flagged: bool | None = None  # V2 flagged some claim (for a calculation: an input)
+    v2_caught: bool | None = None  # a check failed on the answer claim in round 1
+    v2_caught_any: bool | None = None  # ... on some claim (for a calculation: an input)
+    v2_flagged: bool | None = None  # the answer claim is still flagged after revisions
+    v2_any_flagged: bool | None = None  # some claim is still flagged after revisions
     v2_value: float | None = None
     v2_outcome: str | None = None
     v2_scale_slip: bool | None = None
@@ -137,6 +141,13 @@ def operand_source(
     return found[0] if found[0] == found[1] else "mixed"
 
 
+def round_one_failures(result: VerifiedResult) -> set[str]:
+    """Claims some V2 check failed on in round 1, i.e. what V2 caught before revising."""
+    return {
+        v.claim_id for v in result.verdicts if v.ok is False and v.reason.startswith("round 1:")
+    }
+
+
 def score_run(
     run_dir: Path, questions: Sequence[PerturbQuestion] | None = None
 ) -> tuple[list[Row], float]:
@@ -170,6 +181,9 @@ def score_run(
             row.inputs = operand_source(d.claims, q.operands, factor, tol, scale)
         r = verified.get(d.question_id)
         if r is not None:
+            caught = round_one_failures(r)
+            row.v2_caught = d.answer_claim_id in caught
+            row.v2_caught_any = bool(caught)
             row.v2_flagged = d.answer_claim_id in r.flagged_claim_ids
             row.v2_any_flagged = bool(r.flagged_claim_ids)
             row.v2_outcome, row.v2_value, row.v2_scale_slip = classify(

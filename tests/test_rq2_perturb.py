@@ -240,7 +240,7 @@ def test_tiers_rank_into_three_groups_and_take_the_latest_largest_revenue() -> N
 def _run(tmp: Path, name: str, factor: float, arm: str, values: dict[str, float | None]) -> Path:
     import json
 
-    from finqa.schemas import Draft, VerifiedResult
+    from finqa.schemas import Draft, Verdict, VerifiedResult
 
     d = tmp / name
     d.mkdir()
@@ -258,10 +258,13 @@ def _run(tmp: Path, name: str, factor: float, arm: str, values: dict[str, float 
                 latency_s=0, tokens_in=0, tokens_out=0,
             )  # fmt: skip
             f.write(draft.model_dump_json() + "\n")
+            bad = bool(claims) and factor != 1
+            verdicts = [Verdict(claim_id="c1", ok=False, check="xbrl", reason="round 1: no")]
             r = VerifiedResult(
                 question_id=qid, retrieval_arm=arm, verification_arm="grounded",
-                claims_before=claims, claims_after=claims, verdicts=[], revisions_used=0,
-                flagged_claim_ids=["c1"] if claims and factor != 1 else [],
+                claims_before=claims, claims_after=claims,
+                verdicts=verdicts if bad else [], revisions_used=0,
+                flagged_claim_ids=["c1"] if bad else [],
                 latency_s=0, tokens_in=0, tokens_out=0,
             )  # fmt: skip
             v.write(r.model_dump_json() + "\n")
@@ -280,8 +283,9 @@ def test_analysis_report_has_tier_rows_memory_split_and_v2(tmp_path: Path) -> No
     assert "| all | 2 | 1/2, 50.0%" in text  # one context answer of two
     assert "| large | 1 | 0/1, 0.0%" in text and "| mid | 1 | 1/1, 100.0%" in text
     assert "| answers correctly | 1 | 1/1, 100.0%" in text  # S0 knew it -> memory
-    assert "| context | 1 | 1/1, 100.0%" in text  # V2 flagged the context answer
-    assert "false flags" in text
+    assert "| context | 1 | 1/1, 100.0%" in text  # V2 caught the context answer
+    assert "of which 0 are scale slips" in text
+    assert "excerpt unchanged" in text
 
 
 def test_operand_source_tells_where_the_two_cells_came_from() -> None:
@@ -306,3 +310,31 @@ def test_select_runs_the_calculation_part_from_a_branch_label() -> None:
     qs = [_q(), _q("pc-0001", "generated_calc")]
     got, split = select(qs, None, "generated_calc")
     assert [q.question_id for q in got] == ["pc-0001"] and split == "generated_calc"
+
+
+def test_round_one_failures_counts_caught_claims_that_revision_fixed() -> None:
+    # V2 caught c1 in round 1 and the revision fixed it, so flagged_claim_ids is empty;
+    # the catch must still count (detection is not the same as what stays flagged).
+    from finqa.rq2.score import round_one_failures
+    from finqa.schemas import Verdict, VerifiedResult
+
+    r = VerifiedResult(
+        question_id="pq-0001",
+        retrieval_arm="rag",
+        verification_arm="grounded",
+        claims_before=[],
+        claims_after=[],
+        verdicts=[
+            Verdict(claim_id="c1", ok=False, check="xbrl", reason="round 1: XBRL is 8.05e+08"),
+            Verdict(claim_id="c2", ok=True, check="xbrl", reason="round 1: matches XBRL"),
+            Verdict(claim_id="c2", ok=None, check="recompute", reason="round 1: nothing"),
+            Verdict(claim_id="c1", ok=True, check="xbrl", reason="round 2: matches XBRL"),
+            Verdict(claim_id="c3", ok=False, check="xbrl", reason="round 2: not 5"),
+        ],
+        revisions_used=1,
+        flagged_claim_ids=[],
+        latency_s=0.0,
+        tokens_in=0,
+        tokens_out=0,
+    )
+    assert round_one_failures(r) == {"c1"}
