@@ -44,7 +44,7 @@ Live status of the project. **[ROADMAP.md](ROADMAP.md) says what to build; this 
 
 | Task | Waiting on | Who can unblock | Since |
 |---|---|---|---|
-| P6.3 | A Phase 6 model runner with a vLLM copy; the run path and configs are ready | whoever takes the Phase 6 runner slot | 2026-12-02 |
+| P6.3 | A runner with Explorer access. Everything else is done and tested: question set, configs, guards, analysis and report. Groq cannot substitute (its 7,000-token request limit blocks the agentic arm, DECISIONS 2026-11-08) | anyone with an Explorer account and a model copy; Rahul Vishnuvardhana already has one | 2026-12-02 |
 
 ---
 
@@ -56,7 +56,7 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 |---|---|---|
 | Phase 3: R1, R0+calc, R1−calc drafts and scoring | *TBD* | |
 | Phase 4: V1, V2 revision loop, grid runs and scoring | *TBD* | |
-| Phase 6: restatement runs and scoring | *TBD* | |
+| Phase 6: restatement runs and scoring | *TBD* — needs someone with Explorer access (P6.1, P6.2 and P6.4 done by Mohammed Ibrahim, who has none) | |
 | Phase 7: injection and closed-book runs, scoring | *TBD* | |
 | Phase 9: variance re-runs | Rahul Vishnuvardhana | yes: Explorer setup, model download and server-only test passed (jobs 12139905, 12141696, 12141785; vLLM 0.32.0, revision 37561816) |
 
