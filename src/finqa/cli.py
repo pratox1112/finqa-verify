@@ -47,10 +47,11 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument(
         "--milestone",
         default="all",
-        choices=["all", "m1", "p3", "grid", "variance"],
+        choices=["all", "m1", "p3", "grid", "variance", "rq2"],
         help="all (default): every report; m1: midterm tables; p3: the retrieval x calculator "
         "2 x 2; grid: the retrieval x verification 2 x 3 (coverage, paired tests, flips, cost, "
-        "error types); variance: the R1-V0 and R1-V2 reruns without the cache",
+        "error types); variance: the R1-V0 and R1-V2 reruns without the cache; rq2: the "
+        "RQ2a restatement runs (which value the answer gives, V2 false rejections)",
     )
     report.add_argument(
         "--scope",
