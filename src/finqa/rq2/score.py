@@ -22,6 +22,11 @@ question asking "in USD millions"). The main scorer counts that as a wrong unit;
 scored at the question's scale, so the context/memory reading stays about the number the model
 chose, and `scale_slip` marks the row. The summary prints how many rows needed it.
 
+Calculations (generated_calc) also get `inputs`: which values of the two cells (a - b) the
+draft's claims carry. *context* = both perturbed cells, *memory* = both original cells,
+*mixed* = one of each, *missing* = not both. A *neither* answer with context inputs is an
+arithmetic slip on the excerpt's numbers, not a memory answer.
+
 A V2 file in the run adds, per question, whether V2 flagged the answer claim and where the
 answer ended up after V2's revisions (the same outcomes).
 
@@ -98,6 +103,37 @@ class Row:
     v2_value: float | None = None
     v2_outcome: str | None = None
     v2_scale_slip: bool | None = None
+    inputs: str | None = None  # calculations only: context / memory / mixed / missing
+
+
+def operand_source(
+    claims: Sequence[Claim],
+    operands: Sequence[float],
+    factor: float,
+    tolerance: float,
+    question_scale: float = 1.0,
+) -> str:
+    """Where the two inputs of a calculation came from (see the module docstring)."""
+    values = []
+    for c in claims:
+        values.append(abs(c.value))
+        if c.unit == "USD" and question_scale != 1:
+            values.append(abs(c.value) * question_scale)
+
+    def seen(target: float) -> bool:
+        return any(within_tolerance(v, abs(target), tolerance) for v in values)
+
+    found = []
+    for x in operands:
+        if seen(x * factor) and factor != 1:
+            found.append("context")
+        elif seen(x):
+            found.append("memory" if factor != 1 else "context")
+        else:
+            found.append("missing")
+    if "missing" in found:
+        return "missing"
+    return found[0] if found[0] == found[1] else "mixed"
 
 
 def score_run(
@@ -129,6 +165,8 @@ def score_run(
             outcome,
             slip,
         )
+        if q.operands and d.error is None:
+            row.inputs = operand_source(d.claims, q.operands, factor, tol, scale)
         r = verified.get(d.question_id)
         if r is not None:
             row.v2_flagged = d.answer_claim_id in r.flagged_claim_ids
@@ -155,7 +193,7 @@ def write_csv(rows: Sequence[Row], path: Path) -> None:
 
 def summary(rows: Sequence[Row], factor: float) -> str:
     lines = [f"factor {factor:g}, {len(rows)} answers"]
-    for source in ("all", "financebench", "generated"):
+    for source in ("all", "financebench", "generated", "generated_calc"):
         part = [r for r in rows if source == "all" or r.source == source]
         if not part:
             continue
@@ -163,6 +201,15 @@ def summary(rows: Sequence[Row], factor: float) -> str:
         cells = ", ".join(f"{o} {c[o]} ({c[o] / len(part):.0%})" for o in OUTCOMES if c[o])
         slips = sum(r.scale_slip for r in part)
         lines.append(f"  {source:12s} n={len(part):3d}  {cells}; scale slips {slips}")
+    calc = [r for r in rows if r.inputs is not None]
+    if calc:
+        lines.append("calculation inputs (cells the claims carry), by outcome:")
+        for outcome in OUTCOMES:
+            part = [r for r in calc if r.outcome == outcome]
+            if part:
+                lines.append(
+                    f"  {outcome:8s} n={len(part):3d}  {dict(Counter(r.inputs for r in part))}"
+                )
     v2 = [r for r in rows if r.v2_flagged is not None]
     if v2:
         lines.append("V2 (flagged = V2 flagged the answer claim):")

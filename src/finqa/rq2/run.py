@@ -106,7 +106,7 @@ def _factor(cfg: Config) -> float:
     return cfg.perturbation.factor
 
 
-PARTS = ("all", "financebench", "generated")
+PARTS = ("all", "financebench", "generated", "generated_calc")
 
 
 def select(
@@ -114,7 +114,8 @@ def select(
 ) -> tuple[list[PerturbQuestion], str]:
     """(questions, split label). A part with FinanceBench questions is test-split ("test",
     T12: clean main only). The generated questions are not FinanceBench questions, so the
-    generated part alone is split "generated" and may run from a branch; `--smoke N` is the
+    generated parts alone (lookups "generated", calculations "generated_calc") are split by
+    their part name and may run from a branch; `--smoke N` is the
     first N generated questions (split "smoke")."""
     if smoke is not None:
         if smoke < 1:

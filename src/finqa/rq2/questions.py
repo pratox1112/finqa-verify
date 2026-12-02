@@ -99,6 +99,7 @@ class PerturbQuestion:
     metric: str | None = None  # generated: metric_map.yaml key
     row_label: str | None = None  # generated: the table row the answer comes from
     notes: list[str] = field(default_factory=list)
+    operands: list[float] | None = None  # generated_calc: the two cells, full USD (a, b; a - b)
 
 
 # --- Chunks ---------------------------------------------------------------------------------
@@ -325,6 +326,165 @@ def generated_questions(
     return out
 
 
+# --- Generated calculation questions ----------------------------------------------------------
+
+# template -> (first metric, second metric, question words, definition); answer = a - b
+CALC_TEMPLATES = {
+    "net_working_capital": (
+        "current_assets",
+        "current_liabilities",
+        "net working capital",
+        "Define net working capital as total current assets less total current liabilities.",
+    ),
+    "free_cash_flow": (
+        "operating_cash_flow",
+        "capital_expenditure",
+        "free cash flow",
+        "Define free cash flow as net cash provided by operating activities less capital "
+        "expenditure.",
+    ),
+}
+CALC_PER_TEMPLATE = 2  # fiscal years per company and template
+CALC_CHECK = 0.25  # perturbed cells must give answer x factor within this share of the tolerance
+
+
+def calc_question_text(company: str, template: str, period_kind: str, fiscal_year: int) -> str:
+    _, _, words, definition = CALC_TEMPLATES[template]
+    when = f"at the end of FY{fiscal_year}" if period_kind == "instant" else f"in FY{fiscal_year}"
+    return f"What was {company}'s {words} {when}? {definition} Answer in USD millions."
+
+
+def _cell_value(chunk: Chunk, cell: Cell) -> float:
+    return abs(cell.value) * (chunk.unit_scale or 1.0)
+
+
+def _perturbed_value(chunk: Chunk, cell: Cell, factor: float) -> float | None:
+    """The cell's value after perturbation, as printed: the cell of the same row whose value
+    is closest to value x factor (positions can shift: a value the number parser reads as a
+    year, like 1,999, becomes a cell once scaled; DECISIONS 2026-12-01 point 4)."""
+    from finqa.rq2.perturb import MAX_ROUNDING, perturb_chunk
+
+    target = abs(cell.value) * factor
+    same_row = [
+        abs(c.value)
+        for c in table_cells(perturb_chunk(chunk, factor).text)
+        if c.label == cell.label
+    ]
+    best = min(same_row, key=lambda v: abs(v - target), default=None)
+    if best is None or abs(best - target) > 2 * MAX_ROUNDING * target + 0.5:
+        return None
+    return best * (chunk.unit_scale or 1.0)
+
+
+@dataclass(frozen=True)
+class CalcCandidate:
+    template: str
+    a: Candidate
+    b: Candidate
+
+    @property
+    def answer(self) -> float:
+        return _cell_value(self.a.chunk, self.a.cell) - _cell_value(self.b.chunk, self.b.cell)
+
+    @property
+    def chunk_ids(self) -> list[str]:
+        ids = [self.a.chunk.chunk_id]
+        return ids + [self.b.chunk.chunk_id] if self.b.chunk.chunk_id not in ids else ids
+
+
+def calc_candidates(
+    candidates: Sequence[Candidate],
+    factor: float,
+    tolerance: float,
+    drops: Counter[str] | None = None,
+) -> list[CalcCandidate]:
+    """Every (template, fiscal year) of one company whose two cells are lookup candidates of
+    the same 10-K, kept only if the calculation survives the perturbation (see the module
+    docstring)."""
+    drops = drops if drops is not None else Counter()
+    by_key = {(c.metric, c.fiscal_year): c for c in candidates}
+    out: list[CalcCandidate] = []
+    for template, (ma, mb, _, _) in CALC_TEMPLATES.items():
+        for year in sorted({c.fiscal_year for c in candidates}):
+            a, b = by_key.get((ma, year)), by_key.get((mb, year))
+            if a is None or b is None or a.accession != b.accession:
+                continue
+            cand = CalcCandidate(template, a, b)
+            ans = cand.answer
+            if template == "free_cash_flow" and a.cell.value < 0:
+                drops["generated_calc: operating cash flow negative"] += 1
+                continue
+            if ans == 0:
+                drops["generated_calc: answer is 0"] += 1
+                continue
+            evidence = [a.chunk] if a.chunk.chunk_id == b.chunk.chunk_id else [a.chunk, b.chunk]
+            if any(
+                c.is_table
+                and c.unit_scale
+                and any(
+                    abs(_cell_value(c, x) - abs(ans)) <= 0.5 * c.unit_scale
+                    for x in table_cells(c.text)
+                )
+                for c in evidence
+            ):
+                drops["generated_calc: the answer is a cell of the evidence (a lookup)"] += 1
+                continue
+            pa = _perturbed_value(a.chunk, a.cell, factor)
+            pb = _perturbed_value(b.chunk, b.cell, factor)
+            if pa is None or pb is None:
+                drops["generated_calc: cell not found after perturbation"] += 1
+                continue
+            if abs((pa - pb) - ans * factor) > CALC_CHECK * tolerance * abs(ans * factor):
+                drops["generated_calc: rounding after perturbation moves the answer"] += 1
+                continue
+            out.append(cand)
+    return out
+
+
+def generated_calc_questions(
+    calc_by_company: dict[str, list[CalcCandidate]],
+    metric_map: dict[str, xbrl.Metric],
+    seed: int,
+    per_template: int = CALC_PER_TEMPLATE,
+) -> list[PerturbQuestion]:
+    rng = random.Random(seed + 1)  # its own stream: the lookup sample stays as it was
+    out: list[PerturbQuestion] = []
+    for company in sorted(calc_by_company):
+        for template in CALC_TEMPLATES:
+            pool = sorted(
+                (c for c in calc_by_company[company] if c.template == template),
+                key=lambda c: c.a.fiscal_year,
+            )
+            rng.shuffle(pool)
+            for c in sorted(pool[:per_template], key=lambda c: c.a.fiscal_year):
+                period_kind = metric_map[c.a.metric].period
+                out.append(
+                    PerturbQuestion(
+                        question_id=f"pc-{len(out) + 1:04d}",
+                        source="generated_calc",
+                        company=c.a.company,
+                        cik=c.a.cik,
+                        form="10-K",
+                        period=f"FY{c.a.fiscal_year}",
+                        accession=c.a.accession,
+                        question=calc_question_text(
+                            c.a.company, template, period_kind, c.a.fiscal_year
+                        ),
+                        answer=c.answer,
+                        answer_kind="calculation",
+                        chunk_ids=c.chunk_ids,
+                        metric=template,
+                        row_label=f"{c.a.cell.label} - {c.b.cell.label}",
+                        notes=[f"selected via XBRL {c.a.concept}, {c.b.concept}"],
+                        operands=[
+                            _cell_value(c.a.chunk, c.a.cell),
+                            _cell_value(c.b.chunk, c.b.cell),
+                        ],
+                    )
+                )
+    return out
+
+
 # --- FinanceBench questions -------------------------------------------------------------------
 
 
@@ -442,10 +602,15 @@ def build(cfg: Config) -> tuple[list[PerturbQuestion], Counter[str]]:
         for c in companies
     }
     gen = generated_questions(by_company, metric_map, p.per_company, p.seed)
+    calc_by_company = {
+        company: calc_candidates(cands, p.factor, cfg.verification.tolerance, drops)
+        for company, cands in by_company.items()
+    }
+    calc = generated_calc_questions(calc_by_company, metric_map, p.seed)
     for company, cands in by_company.items():
         if len({c.metric for c in cands}) < p.per_company:
             drops[f"generated: {company} has fewer than {p.per_company} metrics"] += 1
-    return fb + gen, drops
+    return fb + gen + calc, drops
 
 
 def write(questions: Sequence[PerturbQuestion], path: Path = OUT_PATH) -> None:

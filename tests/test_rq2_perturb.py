@@ -282,3 +282,27 @@ def test_analysis_report_has_tier_rows_memory_split_and_v2(tmp_path: Path) -> No
     assert "| answers correctly | 1 | 1/1, 100.0%" in text  # S0 knew it -> memory
     assert "| context | 1 | 1/1, 100.0%" in text  # V2 flagged the context answer
     assert "false flags" in text
+
+
+def test_operand_source_tells_where_the_two_cells_came_from() -> None:
+    from finqa.rq2.score import operand_source
+
+    ops = [13_709e6, 7_244e6]
+
+    def claims(*vals: float) -> list[Claim]:
+        return [_claim(v).model_copy(update={"claim_id": f"c{i}"}) for i, v in enumerate(vals)]
+
+    assert operand_source(claims(13_709e6 * 1.2, 7_244e6 * 1.2), ops, 1.2, 0.01) == "context"
+    assert operand_source(claims(13_709e6, 7_244e6), ops, 1.2, 0.01) == "memory"
+    assert operand_source(claims(13_709e6 * 1.2, 7_244e6), ops, 1.2, 0.01) == "mixed"
+    assert operand_source(claims(13_709e6), ops, 1.2, 0.01) == "missing"
+    # pre-scaled claims ("16,451" for $16,451 million) count at the question's scale
+    assert operand_source(claims(16_450.8, 8_692.8), ops, 1.2, 0.01, 1e6) == "context"
+
+
+def test_select_runs_the_calculation_part_from_a_branch_label() -> None:
+    from finqa.rq2.run import select
+
+    qs = [_q(), _q("pc-0001", "generated_calc")]
+    got, split = select(qs, None, "generated_calc")
+    assert [q.question_id for q in got] == ["pc-0001"] and split == "generated_calc"

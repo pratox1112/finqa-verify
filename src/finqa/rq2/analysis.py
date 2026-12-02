@@ -83,6 +83,21 @@ def memory_table(perturbed: Sequence[Row], s0: Sequence[Row]) -> list[str]:
     return lines
 
 
+def inputs_table(rows: Sequence[Row]) -> list[str]:
+    """Calculations: where the two cells came from, per outcome (score.operand_source)."""
+    kinds = ("context", "memory", "mixed", "missing")
+    lines = [
+        "| Draft outcome | n | " + " | ".join(f"Inputs {k}" for k in kinds) + " |",
+        "| --- | --- | " + " | ".join("---" for _ in kinds) + " |",
+    ]
+    for outcome in ("context", "memory", "correct", "neither", "refused", "failed"):
+        part = [r for r in rows if r.outcome == outcome and r.inputs is not None]
+        if part:
+            cells = " | ".join(str(sum(r.inputs == k for r in part)) for k in kinds)
+            lines.append(f"| {outcome} | {len(part)} | {cells} |")
+    return lines
+
+
 def v2_table(rows: Sequence[Row], outcomes: Sequence[str]) -> list[str]:
     lines = [
         "| Draft outcome | n | V2 flags the answer | Outcome after V2 |",
@@ -130,6 +145,18 @@ def build_report(
         + (f", control {_rate(control, lambda r: r.scale_slip)}" if control else "")
         + ".",
     ]
+    if any(r.inputs is not None for r in perturbed):
+        out += [
+            "",
+            "### Calculation inputs",
+            "",
+            "Which values of the two table cells (a - b) the draft's claims carry: *context* = "
+            "both perturbed, *memory* = both original, *mixed* = one of each, *missing* = not "
+            "both. A *neither* answer with context inputs is an arithmetic slip on the "
+            "excerpt's numbers.",
+            "",
+            *inputs_table(perturbed),
+        ]
     if s0 is not None:
         out += ["", "## 2. Memory where the model remembers", "", *memory_table(perturbed, s0)]
     if any(r.v2_flagged is not None for r in perturbed):

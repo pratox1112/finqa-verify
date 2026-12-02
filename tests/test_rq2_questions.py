@@ -9,8 +9,11 @@ from finqa.ingestion.xbrl import Fact, Metric
 from finqa.rq2.questions import (
     Candidate,
     Cell,
+    calc_candidates,
+    calc_question_text,
     company_candidates,
     find_cell,
+    generated_calc_questions,
     generated_questions,
     gold_chunks,
     is_lookup,
@@ -216,3 +219,63 @@ def test_is_lookup_allows_financebench_rounding() -> None:
     assert is_lookup(chunks, ids, 4_366e6, 0.01)
     assert is_lookup(chunks, ids, 4.37e9, 0.01)  # gold rounded to $4.37B
     assert not is_lookup(chunks, ids, 8_400e6, 0.01)  # a sum of cells: a calculation
+
+
+# --- generated calculations (DECISIONS 2026-12-01 point 8) -----------------------------------
+
+CURRENT = """| (Millions) | 2018 | 2017 |
+| --- | --- | --- |
+| Total current assets | 13,709 | 14,277 |
+| Total current liabilities | 7,244 | 7,687 |
+"""
+
+WITH_WC_ROW = CURRENT + "| Working capital | 6,465 | 6,590 |\n"
+
+
+def _calc_pair(text: str, a_value: float = 13709.0, b_value: float = 7244.0) -> list[Candidate]:
+    c = chunk(3, text)
+    return [
+        Candidate("3M", CIK, "current_assets", 2018, ACC, c,
+                  Cell("Total current assets", a_value, 5), "AssetsCurrent"),
+        Candidate("3M", CIK, "current_liabilities", 2018, ACC, c,
+                  Cell("Total current liabilities", b_value, 4), "LiabilitiesCurrent"),
+    ]  # fmt: skip
+
+
+def test_calc_candidate_answer_is_the_difference_of_the_two_cells() -> None:
+    (c,) = calc_candidates(_calc_pair(CURRENT), 1.2, 0.01)
+    assert c.template == "net_working_capital"
+    assert c.answer == (13_709 - 7_244) * 1e6
+    assert c.chunk_ids == [f"{CIK}-{ACC}-item-8-3"]  # one chunk holds both cells
+
+
+def test_calc_candidate_dropped_when_the_answer_is_a_cell_of_the_evidence() -> None:
+    drops: Counter[str] = Counter()
+    assert calc_candidates(_calc_pair(WITH_WC_ROW), 1.2, 0.01, drops) == []
+    assert drops["generated_calc: the answer is a cell of the evidence (a lookup)"] == 1
+
+
+def test_calc_candidate_dropped_when_rounding_after_perturbation_moves_the_answer() -> None:
+    # 1,001 - 1,000 = 1; x1.2 prints 1,201 - 1,200 = 1, not 1.2
+    text = CURRENT.replace("13,709", "1,001").replace("7,244", "1,000")
+    drops: Counter[str] = Counter()
+    assert calc_candidates(_calc_pair(text, 1001.0, 1000.0), 1.2, 0.01, drops) == []
+    assert drops["generated_calc: rounding after perturbation moves the answer"] == 1
+
+
+def test_calc_question_text_states_the_definition_and_the_unit() -> None:
+    assert calc_question_text("AMD", "free_cash_flow", "duration", 2019) == (
+        "What was AMD's free cash flow in FY2019? Define free cash flow as net cash provided by "
+        "operating activities less capital expenditure. Answer in USD millions."
+    )
+
+
+def test_generated_calc_questions_carry_both_operands() -> None:
+    metrics = {
+        "current_assets": Metric("current_assets", "USD", "instant", ("AssetsCurrent",), ()),
+    }
+    (q,) = generated_calc_questions({"3M": calc_candidates(_calc_pair(CURRENT), 1.2, 0.01)},
+                                    metrics, seed=1)  # fmt: skip
+    assert q.question_id == "pc-0001" and q.source == "generated_calc"
+    assert q.answer_kind == "calculation" and q.operands == [13_709e6, 7_244e6]
+    assert "at the end of FY2018" in q.question
