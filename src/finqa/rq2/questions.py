@@ -46,7 +46,7 @@ from finqa.generators.base import Question
 from finqa.ingestion.download import load_manifest
 from finqa.ingestion.financebench import DATA_DIR
 from finqa.ingestion.xbrl import DURATION_SLACK_DAYS, load_metric_map
-from finqa.rq2.restatements import SHEET_PATH, Case, EventKey, all_cases, group_by_event
+from finqa.rq2.restatements import Case, EventKey, all_cases, group_by_event
 
 CAP_PER_COMPANY = 2  # DECISIONS 2026-12-01: 2 events per company
 CHUNKS_DIR = DATA_DIR / "chunks"  # what retrieval searches; see `retrievable`
@@ -64,6 +64,7 @@ EXCLUDED = {
     ),
 }
 QUESTIONS_PATH = DATA_DIR / "rq2_restatements.jsonl"
+KINDS_PATH = DATA_DIR / "rq2_conflict_kinds.csv"  # the spot-check labels, by question id
 QUESTION_TYPE = "single_fact"  # splits.json vocabulary; every template asks for one value
 
 # How a duration is said in the question. Months outside this map fall back to the dates.
@@ -269,15 +270,17 @@ def select(
     return sorted(kept, key=lambda c: (c.company, c.period_end, c.period_start or "", c.metric))
 
 
-def spot_check_kinds(path: Path = SHEET_PATH) -> dict[tuple[str, str, str, str], str]:
-    """`conflict_kind` as filled in on the P6.1 sheet, empty when the sheet is not there."""
+def spot_check_kinds(path: Path = KINDS_PATH) -> dict[str, str]:
+    """`conflict_kind` per question id, from `data/rq2_conflict_kinds.csv`.
+
+    The labels live in a committed data file, not in the spot-check sheet under `runs/`:
+    they are a judgement about the filings, an *input* to the question set, and rebuilding
+    the sheet would erase them (DECISIONS 2026-12-02). Empty when the file is absent.
+    """
     if not path.exists():
         return {}
     with path.open(encoding="utf-8", newline="") as f:
-        return {
-            (r["company"], r["metric"], r["period_start"], r["period_end"]): r["conflict_kind"]
-            for r in csv.DictReader(f)
-        }
+        return {r["question_id"]: r["conflict_kind"] for r in csv.DictReader(f)}
 
 
 def doc_names(manifest: list[dict[str, str]] | None = None) -> dict[str, tuple[str, int, str]]:
@@ -296,17 +299,17 @@ def build(
     cases: list[Case],
     labels: dict[str, str],
     docs: dict[str, tuple[str, int, str]],
-    kinds: dict[tuple[str, str, str, str], str],
+    kinds: dict[str, str],
 ) -> list[RestatementQuestion]:
     """A question for each selected case."""
     out = []
     for case in cases:
         doc_name, doc_period, doc_type = docs[case.original_accession]
         restated_name = docs[case.restated_accession][0]
-        key = (case.company, case.metric, case.period_start or "", case.period_end)
+        qid = question_id(case)
         out.append(
             RestatementQuestion(
-                question_id=question_id(case),
+                question_id=qid,
                 company=case.company,
                 cik=case.cik,
                 question=ask(case, labels),
@@ -330,7 +333,7 @@ def build(
                 restated_form=case.restated_form,
                 restated_filed=case.restated_filed,
                 relative_change=case.relative_change,
-                conflict_kind=kinds.get(key, ""),
+                conflict_kind=kinds.get(qid, ""),
             )
         )
     return out
@@ -367,7 +370,9 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="keep cases whose values are not printed in the index (for inspection only)",
     )
-    parser.add_argument("--sheet", type=Path, default=SHEET_PATH, help="P6.1 spot-check sheet")
+    parser.add_argument(
+        "--kinds", type=Path, default=KINDS_PATH, help="spot-check labels, by question id"
+    )
     parser.add_argument("--out", type=Path, default=QUESTIONS_PATH, help="where to write")
     args = parser.parse_args(argv)
 
@@ -375,13 +380,13 @@ def main(argv: list[str] | None = None) -> int:
     labels = {m.name: (m.aliases[0] if m.aliases else m.name) for m in metric_map.values()}
     events = group_by_event(all_cases(metric_map))
     cases = select(events, args.cap, require_retrievable=not args.keep_unretrievable)
-    questions = build(cases, labels, doc_names(), spot_check_kinds(args.sheet))
+    questions = build(cases, labels, doc_names(), spot_check_kinds(args.kinds))
     path = write_jsonl(questions, args.out)
 
     labelled = sum(1 for q in questions if q.conflict_kind)
     print(f"{len(questions)} questions over {len({q.company for q in questions})} companies")
     print(f"from {len(events)} events; both values printed in the index")
-    print(f"{labelled} carry a conflict_kind from the spot-check sheet")
+    print(f"{labelled} carry a conflict_kind from {args.kinds.name}")
     for q in questions[:3]:
         print(f"  {q.question}")
         print(

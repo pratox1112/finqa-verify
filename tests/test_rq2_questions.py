@@ -217,31 +217,64 @@ def test_a_question_keeps_both_values_and_both_filings() -> None:
     assert q.conflict_kind == ""  # no spot-check sheet
 
 
-def test_conflict_kind_comes_from_the_spot_check_sheet(tmp_path: Path) -> None:
-    sheet = tmp_path / "sheet.csv"
-    sheet.write_text(
-        "company,metric,period_start,period_end,conflict_kind\n"
-        "3M,operating_income,2016-01-01,2016-12-31,reclassification\n",
-        encoding="utf-8",
+def kinds_file(tmp_path: Path, *rows: tuple[str, str]) -> Path:
+    """A spot-check label file, as data/rq2_conflict_kinds.csv is written."""
+    path = tmp_path / "kinds.csv"
+    lines = ["question_id,conflict_kind,annotator,dated,evidence"]
+    lines += [f"{qid},{kind},ai:test,2026-12-02,because" for qid, kind in rows]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def test_conflict_kind_comes_from_the_committed_label_file(tmp_path: Path) -> None:
+    # The labels live in data/, not in the regenerable sheet under runs/
+    # (DECISIONS 2026-12-02): rebuilding the sheet must not erase a judgement.
+    qid = question_id(case())
+    built = build(
+        [case()],
+        LABELS,
+        doc_names(MANIFEST),
+        spot_check_kinds(kinds_file(tmp_path, (qid, "reclassification"))),
     )
-    built = build([case()], LABELS, doc_names(MANIFEST), spot_check_kinds(sheet))
     assert built[0].conflict_kind == "reclassification"
 
 
-def test_an_instant_case_matches_the_sheet_despite_its_empty_start(tmp_path: Path) -> None:
-    # The sheet writes None as "", so the lookup key has to use "" too.
-    sheet = tmp_path / "sheet.csv"
-    sheet.write_text(
-        "company,metric,period_start,period_end,conflict_kind\n"
-        "3M,operating_income,,2016-12-31,error_correction\n",
-        encoding="utf-8",
+def test_an_instant_case_is_labelled_by_its_own_id(tmp_path: Path) -> None:
+    qid = question_id(case(start=None))
+    assert qid.endswith("_inst_operating_income")
+    built = build(
+        [case(start=None)],
+        LABELS,
+        doc_names(MANIFEST),
+        spot_check_kinds(kinds_file(tmp_path, (qid, "error_correction"))),
     )
-    built = build([case(start=None)], LABELS, doc_names(MANIFEST), spot_check_kinds(sheet))
     assert built[0].conflict_kind == "error_correction"
 
 
-def test_a_missing_sheet_is_not_an_error() -> None:
+def test_an_unlabelled_question_is_left_blank_not_guessed(tmp_path: Path) -> None:
+    built = build(
+        [case()],
+        LABELS,
+        doc_names(MANIFEST),
+        spot_check_kinds(kinds_file(tmp_path, ("rq2_someone_else", "unclear"))),
+    )
+    assert built[0].conflict_kind == ""
+
+
+def test_a_missing_label_file_is_not_an_error() -> None:
     assert spot_check_kinds(Path("does-not-exist.csv")) == {}
+
+
+def test_every_shipped_question_carries_a_label() -> None:
+    import json
+
+    from finqa.rq2.questions import KINDS_PATH, QUESTIONS_PATH
+
+    kinds = spot_check_kinds(KINDS_PATH)
+    questions = [json.loads(line) for line in QUESTIONS_PATH.open(encoding="utf-8")]
+    unlabelled = [q["question_id"] for q in questions if q["question_id"] not in kinds]
+    assert not unlabelled, f"no spot-check label for {unlabelled}"
+    assert set(kinds.values()) <= {"error_correction", "reclassification", "unclear"}
 
 
 def test_the_runner_question_carries_no_gold_evidence() -> None:

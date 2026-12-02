@@ -556,34 +556,29 @@ The filter is applied against the **chunks**, not the raw filings, because that 
 **Not yet done:** the spot-check (guide Phase 6 step 2) has not been run, so every question's `conflict_kind` is empty. `questions.py` reads the field back out of `runs/rq2/restatement_candidates.csv` whenever it is rebuilt, so filling the sheet and re-running is all that is needed; the question ids are derived from (company, period, metric) and do not move.
 
 
-## 2026-12-01 · Mohammed Ibrahim · Finding (not fixed here): chunking drops most of some filings' text
+## 2026-12-01 · Mohammed Ibrahim · Finding, since resolved: stale chunk files, not a chunking defect
 
-**Finding, while verifying the P6.2 question set.** Comparing each filing's raw markdown with the text that reaches `data/chunks/`, **35 of 819 filings keep under 70% of their characters**, and the loss is concentrated in particular filers rather than spread evenly (median ratio across all filings is 1.02):
+**What was first reported (2026-12-01), and was wrong.** Comparing each filing's raw markdown with the text in `data/chunks/`, 35 of 819 filings held under 70% of their characters, Corning as low as 20%. This was recorded as a defect in section extraction, with a measurement suggesting it had reached the test split.
 
-| Company | Worst filing | Raw | Chunked | Kept |
-|---|---|---|---|---|
-| Corning | FY2018 10-K | 457,985 | 93,525 | **20%** |
-| Corning | FY2020 10-K | 445,463 | 91,055 | 20% |
-| Corning | FY2019 10-K | 414,113 | 91,641 | 22% |
-| Paypal | FY2023 10-K | 523,966 | 254,309 | 49% |
-| Netflix | FY2018 10-K | 287,708 | 150,382 | 52% |
-| Activision Blizzard | FY2020 10-K | 424,629 | 217,938 | 51% |
-| Ulta Beauty | FY2022 10-K | 283,305 | 171,517 | 61% |
+**What it actually was (corrected 2026-12-02).** Re-running the current chunker on the current sections recovers everything: Corning FY2018 goes from 84 chunks / 93,525 characters to 463 chunks / 434,897. Across all 819 filings the stored/fresh ratio had median 1.00, with exactly **29 files stale** — Corning (6), Netflix (6), PayPal (4), Activision Blizzard (4), CVS Health (3), Walmart (2), Ulta Beauty (2), Pfizer (1), Verizon (1). `chunk.run()` has no skip logic, so the stale files simply predated a parse fix and were never regenerated in the shared data snapshot. **Neither `parse.py` nor `chunk.py` has a bug**; section extraction keeps 88–91% of raw characters, the rest being markdown the sections legitimately exclude.
 
-All six Corning 10-Ks, twelve Netflix filings, four PayPal 10-Ks, four Activision Blizzard 10-Ks and two Ulta Beauty 10-Ks are affected. It is why Netflix leaves the RQ2a question set: its gross-profit figures are in the raw filing and absent from the chunks.
+**The index was never affected.** The Chroma index already held the recovered chunks under the same chunk ids: `0001065280-0001065280-18-000069-item-8-90`, holding Netflix's $991,879K quarterly gross profit, was present in the index while absent from the stale `.jsonl` file, and re-running the index build after re-chunking added **0** chunks to an index that already held 182,198. Retrieval reads the index, so **the grid runs behind Gates 3–5 were never affected and nothing needs re-running.**
 
-Separately, **8 of 819 filings never contain the string "total assets"** in their raw markdown at all — 4 MGM Resorts, 2 Walmart, 1 Pfizer, 1 Verizon — because those filers put the financial statements in an exhibit rather than the 10-K body. That is an upstream EDGAR fact, not a parsing bug.
+**Correction to the earlier measurement.** The claim that 6 of 11 test questions for those companies had no gold evidence "in the index" was measured against the stale `.jsonl` files, not the index. After re-chunking, those companies sit at 9 of 11 questions with all gold evidence present (82%) against 81 of 91 (89%) for everyone else — within the matcher's own false-negative floor. **There is no test-split limitation to state in the paper.**
 
-**Decision:** not fixed here. It is Phase 1 ingestion work (section extraction), not Phase 6, and changing the index would invalidate every run already made, including the grid behind Gates 3–5. It is recorded so the Phase 1 owner can decide. **Corning is in the FinanceBench test split**, so this may already be depressing retrieval in published results; `data/QA_CHECKS.md` reports 9 "missing" line items, which is a weaker version of the same signal measured per line item rather than per character.
+**What it did affect: the RQ2a question set.** P6.2's retrievability filter reads `data/chunks/`, so questions were excluded for text that was present in the index all along. Netflix left the set entirely, and CVS Health's long-term debt and Pfizer's receivables cases were dropped. After re-chunking (`uv run python -m finqa.ingestion.chunk`) and rebuilding, the set is **39 questions over 21 companies**, up from 37 over 20.
 
+**Still true, and unrelated:** 8 of 819 filings never contain the string "total assets" in their raw markdown (4 MGM Resorts, 2 Walmart, 1 Pfizer, 1 Verizon), because those filers put the financial statements in an exhibit rather than the 10-K body. That is an upstream EDGAR fact, not a parsing bug.
+
+**Lesson recorded:** a shared data snapshot can carry derived artifacts built at different times. `data/chunks/` is regenerable in minutes and is not checked against the sections it came from, so re-running `finqa.ingestion.chunk` is worth doing before any work that reads the chunk files directly.
 
 ## 2026-12-01 · Mohammed Ibrahim · RQ2a spot-check done by AI, disclosed (P6.1 step 2)
 
-**Decision:** the Phase 6 spot-check (guide step 2, "a person confirms 10–15 cases against both filings") was carried out by an AI annotator (Claude Code, `claude-opus-5`), not by a person, following the precedent set for claim labels in the entries of 2026-11-26 and 2026-11-27. All **43** questions in the set were labelled, not a 10–15 sample. Every label is recorded in `runs/rq2/restatement_candidates.csv` with the question id, the disclosure "AI-assigned (claude-opus-5, 2026-12-01), not human-confirmed", and the sentence from the restating filing that supports it. The paper must state that `conflict_kind` is an AI label with no human validation.
+**Decision:** the Phase 6 spot-check (guide step 2, "a person confirms 10–15 cases against both filings") was carried out by an AI annotator (Claude Code, `claude-opus-5`), not by a person, following the precedent set for claim labels in the entries of 2026-11-26 and 2026-11-27. Every question in the set was labelled, not a 10–15 sample. The labels live in **`data/rq2_conflict_kinds.csv`**, keyed by question id, each with its annotator (`ai:claude-opus-5`), date, and the sentence from the restating filing that supports it. They were first written into `runs/rq2/restatement_candidates.csv` and lost when that sheet was regenerated; the labels are an *input* to the question set, not an output of it, so they belong in a committed data file that rebuilding cannot erase. The paper must state that `conflict_kind` is an AI label with no human validation.
 
 **Method:** for each question, the restating filing's own chunks were searched for explanatory sentences, restricted to the financial statements and MD&A (Item 8, Item 7, Part I Item 1/2) and excluding risk factors, where "forecast" contains "recast" and "Amended and Restated Bylaws" matches "restated". A label of `reclassification` or `error_correction` was assigned only where the filing states the reason; everything else is `unclear`.
 
-**Result:** **25 reclassification, 2 error_correction, 16 unclear.** The two error corrections are both Kraft Heinz, whose FY2018 10-K carries a section headed "Restatement of Previously Issued Consolidated Financial Statements". This confirms the scoping estimate in the entry above: the pool is overwhelmingly presentation and scope changes, not accounting errors, and RQ2a's finding must be stated that way.
+**Result (rebuilt 2026-12-02 on current chunks): 25 reclassification, 2 error_correction, 12 unclear**, over 39 questions. The two error corrections are both Kraft Heinz, whose FY2018 10-K carries a section headed "Restatement of Previously Issued Consolidated Financial Statements". This confirms the scoping estimate in the entry above: the pool is overwhelmingly presentation and scope changes, not accounting errors, and RQ2a's finding must be stated that way.
 
 **Two cases are not restatements at all.** PepsiCo's FY2021 10-K tags FY2019 `RestructuringCharges` as **-$2M** where the FY2019 and FY2020 10-Ks both report **$373M**, and the FY2022 10-K tags FY2020 as -$1M against $289M. The FY2021 10-K's own Note 3 still discusses restructuring and impairment charges normally, so the printed figure did not change; this is a filer tagging artifact. Both are labelled `unclear` with the finding written into the notes. Detection itself is sound — a check of all 91,211 (period, filing) groups found **no** case of one filing reporting one concept twice with different values, so the Phase 1 period keying is not at fault.
 
@@ -591,7 +586,7 @@ Separately, **8 of 819 filings never contain the string "total assets"** in thei
 
 **One artifact survived the rule and is excluded by name.** PepsiCo's FY2019 case passed because the thousands form of -$2M, "2,000", happens to appear in the FY2021 10-K although PepsiCo prints in millions. Requiring both values of a case to match at the *same* scale would have removed it, but it would also have removed both Adobe questions, where the filer genuinely moved from thousands ($290,508) to millions ($373) between the 2019 and 2020 10-Qs — two real cases lost to catch one artifact, so that rule was rejected. Instead the case is listed in `EXCLUDED` in `questions.py`, keyed by question id and carrying the reason, so that what was removed is visible in the code rather than quietly absent from the data. It is the only entry. **PepsiCo leaves the question set entirely**, its other event having already gone to the 3-digit rule.
 
-**Final set: 37 questions over 20 companies. Labels: 25 reclassification, 2 error_correction, 10 unclear.**
+**Final set: 39 questions over 21 companies. Labels: 25 reclassification, 2 error_correction, 12 unclear.** (37 over 20 before the stale chunk files were regenerated; see the corrected chunking entry above.)
 
 
 ## 2026-12-02 · Mohammed Ibrahim · RQ2a runs (P6.3): a named question set, clean tree, frozen model
