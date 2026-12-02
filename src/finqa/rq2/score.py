@@ -100,6 +100,7 @@ class Row:
     outcome: str
     scale_slip: bool = False
     v2_flagged: bool | None = None
+    v2_any_flagged: bool | None = None  # V2 flagged some claim (for a calculation: an input)
     v2_value: float | None = None
     v2_outcome: str | None = None
     v2_scale_slip: bool | None = None
@@ -170,6 +171,7 @@ def score_run(
         r = verified.get(d.question_id)
         if r is not None:
             row.v2_flagged = d.answer_claim_id in r.flagged_claim_ids
+            row.v2_any_flagged = bool(r.flagged_claim_ids)
             row.v2_outcome, row.v2_value, row.v2_scale_slip = classify(
                 r.claims_after,
                 d.answer_claim_id,
@@ -217,10 +219,11 @@ def summary(rows: Sequence[Row], factor: float) -> str:
             part = [r for r in v2 if r.outcome == outcome]
             if part:
                 flagged = sum(bool(r.v2_flagged) for r in part)
+                anyf = sum(bool(r.v2_any_flagged) for r in part)
                 after = Counter(r.v2_outcome for r in part)
                 lines.append(
                     f"  draft {outcome:8s} n={len(part):3d}  flagged {flagged} "
-                    f"({flagged / len(part):.0%}); after V2: {dict(after)}"
+                    f"({flagged / len(part):.0%}), any claim {anyf}; after V2: {dict(after)}"
                 )
     return "\n".join(lines)
 

@@ -26,14 +26,14 @@ S0 accuracy (the model remembers the value): 4/155, 2.6% [0.6–5.2]
 
 A context answer matches the (perturbed) excerpt but not the filing's XBRL.
 
-| Draft outcome | n | V2 flags the answer | Outcome after V2 |
-| --- | --- | --- | --- |
-| context | 145 | 102/145, 70.3% [62.8–77.9] | context 80, memory 65 |
-| neither | 10 | 8/10, 80.0% [50.0–100.0] | neither 9, memory 1 |
+| Draft outcome | n | V2 flags the answer | V2 flags any claim | Outcome after V2 |
+| --- | --- | --- | --- | --- |
+| context | 145 | 102/145, 70.3% [62.8–77.9] | 103/145, 71.0% [63.4–78.6] | context 80, memory 65 |
+| neither | 10 | 8/10, 80.0% [50.0–100.0] | 8/10, 80.0% [50.0–100.0] | neither 9, memory 1 |
 
 V2 on the control drafts (false flags):
 
-| Draft outcome | n | V2 flags the answer | Outcome after V2 |
-| --- | --- | --- | --- |
-| correct | 146 | 0/146, 0.0% [0.0–0.0] | correct 146 |
-| neither | 9 | 0/9, 0.0% [0.0–0.0] | correct 8, neither 1 |
+| Draft outcome | n | V2 flags the answer | V2 flags any claim | Outcome after V2 |
+| --- | --- | --- | --- | --- |
+| correct | 146 | 0/146, 0.0% [0.0–0.0] | 0/146, 0.0% [0.0–0.0] | correct 146 |
+| neither | 9 | 0/9, 0.0% [0.0–0.0] | 0/9, 0.0% [0.0–0.0] | correct 8, neither 1 |

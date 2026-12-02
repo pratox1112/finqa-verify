@@ -100,8 +100,8 @@ def inputs_table(rows: Sequence[Row]) -> list[str]:
 
 def v2_table(rows: Sequence[Row], outcomes: Sequence[str]) -> list[str]:
     lines = [
-        "| Draft outcome | n | V2 flags the answer | Outcome after V2 |",
-        "| --- | --- | --- | --- |",
+        "| Draft outcome | n | V2 flags the answer | V2 flags any claim | Outcome after V2 |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for outcome in outcomes:
         part = [r for r in rows if r.outcome == outcome and r.v2_flagged is not None]
@@ -112,7 +112,8 @@ def v2_table(rows: Sequence[Row], outcomes: Sequence[str]) -> list[str]:
             after[r.v2_outcome or "?"] = after.get(r.v2_outcome or "?", 0) + 1
         moved = ", ".join(f"{k} {v}" for k, v in sorted(after.items(), key=lambda kv: -kv[1]))
         lines.append(
-            f"| {outcome} | {len(part)} | {_rate(part, lambda r: bool(r.v2_flagged))} | {moved} |"
+            f"| {outcome} | {len(part)} | {_rate(part, lambda r: bool(r.v2_flagged))} "
+            f"| {_rate(part, lambda r: bool(r.v2_any_flagged))} | {moved} |"
         )
     return lines
 
