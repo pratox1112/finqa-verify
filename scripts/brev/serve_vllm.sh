@@ -25,7 +25,7 @@ export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda-12.9}"
 export PATH="$CUDA_HOME/bin:$PATH"
 if ! command -v nvcc >/dev/null || ! g++-12 --version >/dev/null 2>&1; then
     log "installing nvcc 12.9 + g++-12 for FlashInfer"
-    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q cuda-nvcc-12-9 \
+    sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=900 install -y -q cuda-nvcc-12-9 \
         cuda-cudart-dev-12-9 cuda-cccl-12-9 libcurand-dev-12-9 g++-12
 fi
 command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
