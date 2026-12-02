@@ -25,7 +25,7 @@ from pathlib import Path
 from finqa.eval.runner import RUNS_DIR
 from finqa.eval.stats import rate
 from finqa.rq2 import tiers as tiers_mod
-from finqa.rq2.questions import PerturbQuestion
+from finqa.rq2.perturb_questions import PerturbQuestion
 from finqa.rq2.score import Row, score_run
 
 REPORT_PATH = Path(__file__).resolve().parents[3] / "reports" / "rq2_perturbation.md"

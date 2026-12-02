@@ -46,8 +46,8 @@ from pathlib import Path
 
 from finqa.eval.runner import read_jsonl
 from finqa.eval.scoring import is_refusal, within_tolerance
-from finqa.rq2 import questions as qmod
-from finqa.rq2.questions import PerturbQuestion
+from finqa.rq2 import perturb_questions as qmod
+from finqa.rq2.perturb_questions import PerturbQuestion
 from finqa.schemas import Claim, Draft, VerifiedResult
 from finqa.verifiers.numbers import question_unit
 

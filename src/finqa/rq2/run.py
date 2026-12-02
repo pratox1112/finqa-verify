@@ -43,9 +43,9 @@ from finqa.eval.runner import (
 from finqa.generators.base import Question, RunContext
 from finqa.generators.rag import RagGenerator
 from finqa.llm import LLM, REPO_ROOT
-from finqa.rq2 import questions as qmod
+from finqa.rq2 import perturb_questions as qmod
 from finqa.rq2.perturb import perturb_chunk
-from finqa.rq2.questions import PerturbQuestion
+from finqa.rq2.perturb_questions import PerturbQuestion
 from finqa.schemas import Chunk, Draft
 
 

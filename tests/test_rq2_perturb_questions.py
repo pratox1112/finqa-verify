@@ -1,4 +1,4 @@
-"""RQ2b question set (finqa.rq2.questions): hand-made chunks and XBRL facts, no index."""
+"""RQ2b question set (finqa.rq2.perturb_questions): hand-made chunks and XBRL facts, no index."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import random
 from collections import Counter
 
 from finqa.ingestion.xbrl import Fact, Metric
-from finqa.rq2.questions import (
+from finqa.rq2.perturb_questions import (
     Candidate,
     Cell,
     calc_candidates,

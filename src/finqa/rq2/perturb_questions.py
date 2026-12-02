@@ -13,7 +13,7 @@ Two parts, reported separately:
   reported in the period's own 10-K, never restated); the answer is the matching **table
   cell** of that 10-K, so correctness never rests on XBRL (ROADMAP rule 10).
 
-Build:  uv run python -m finqa.rq2.questions [--config configs/rq2/perturbation.yaml]
+Build:  uv run python -m finqa.rq2.perturb_questions [--config configs/rq2/perturbation.yaml]
 Writes data/rq2_perturb_questions.jsonl and prints what was kept and why the rest was not.
 """
 

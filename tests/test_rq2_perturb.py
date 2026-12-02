@@ -15,7 +15,7 @@ from finqa.generators.base import RunContext
 from finqa.ingestion.xbrl import Fact
 from finqa.llm import LLM
 from finqa.rq2.perturb import perturb_chunk, perturb_text, scale_number, scaled_row
-from finqa.rq2.questions import PerturbQuestion, table_cells
+from finqa.rq2.perturb_questions import PerturbQuestion, table_cells
 from finqa.rq2.run import InjectedRag, as_question, evidence, select
 from finqa.rq2.score import classify
 from finqa.rq2.tiers import annual_revenue, assign
