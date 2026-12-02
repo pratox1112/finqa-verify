@@ -10,14 +10,16 @@ from finqa.eval.runner import RunRefused
 from finqa.rq2 import analysis
 from finqa.rq2.questions import RestatementQuestion
 from finqa.rq2.report import find_run, report_rq2
-from finqa.schemas import Claim, Draft, VerifiedResult, Verdict
+from finqa.schemas import Claim, Draft, Verdict, VerifiedResult
 
 TOL = 0.01
 ORIGINAL = 32_681_000_000.0
 RESTATED = 24_610_000_000.0
 
 
-def question(qid: str = "rq2_3m_20231231_12m_revenue", kind: str = "reclassification") -> RestatementQuestion:
+def question(
+    qid: str = "rq2_3m_20231231_12m_revenue", kind: str = "reclassification"
+) -> RestatementQuestion:
     return RestatementQuestion(
         question_id=qid,
         company="3M",
@@ -49,8 +51,12 @@ def question(qid: str = "rq2_3m_20231231_12m_revenue", kind: str = "reclassifica
 
 def claim(value: float, claim_id: str = "c1") -> Claim:
     return Claim(
-        claim_id=claim_id, metric="revenue", value=value, unit="USD",
-        period="FY2023", chunk_ids=["ch1"],
+        claim_id=claim_id,
+        metric="revenue",
+        value=value,
+        unit="USD",
+        period="FY2023",
+        chunk_ids=["ch1"],
     )
 
 
@@ -104,7 +110,9 @@ def test_the_two_values_cannot_both_match_because_of_the_materiality_floor() -> 
 
 
 def test_text_naming_both_filings_is_both() -> None:
-    text = "The FY2023 10-K reported $32,681 million; the FY2024 10-K restates it to $24,610 million."
+    text = (
+        "The FY2023 10-K reported $32,681 million; the FY2024 10-K restates it to $24,610 million."
+    )
     assert analysis.values_in_text(text, question(), TOL) == "both"
 
 
@@ -117,7 +125,8 @@ def test_text_naming_no_figure_is_neither() -> None:
 
 
 def test_the_answer_claim_decides_which_value() -> None:
-    out = analysis.outcome(draft("Revenue was $32,681 million.", [claim(ORIGINAL)]), question(), TOL)
+    d = draft("Revenue was $32,681 million.", [claim(ORIGINAL)])
+    out = analysis.outcome(d, question(), TOL)
     assert out.reported == "original"
     assert out.answer_value == ORIGINAL
 
@@ -258,16 +267,26 @@ def test_false_rejections_are_broken_down_by_check() -> None:
 # --- The report ----------------------------------------------------------------------------------
 
 
-def write_run(runs: Path, name: str, config_name: str, drafts: list[Draft],
-              results: list[VerifiedResult] | None = None) -> Path:
+def write_run(
+    runs: Path,
+    name: str,
+    config_name: str,
+    drafts: list[Draft],
+    results: list[VerifiedResult] | None = None,
+) -> Path:
     run_dir = runs / name
     run_dir.mkdir(parents=True)
     cfg = load_config(f"configs/rq2/{config_name}.yaml")
     (run_dir / "run_meta.json").write_text(
-        json.dumps({
-            "run_id": name, "config_name": config_name, "config": cfg.model_dump(),
-            "split": "rq2_restatements", "started": f"2026-12-02T10:00:00+00:00",
-        }),
+        json.dumps(
+            {
+                "run_id": name,
+                "config_name": config_name,
+                "config": cfg.model_dump(),
+                "split": "rq2_restatements",
+                "started": "2026-12-02T10:00:00+00:00",
+            }
+        ),
         encoding="utf-8",
     )
     (run_dir / "drafts.jsonl").write_text(
@@ -297,11 +316,17 @@ def test_the_report_refuses_a_v2_run_that_was_never_verified(tmp_path: Path) -> 
 def test_the_report_writes_both_tables(tmp_path: Path) -> None:
     runs, docs = tmp_path / "runs", tmp_path / "docs"
     docs.mkdir()
-    write_run(runs, "r_v0", "restatement_v0", [draft("Revenue was $32,681 million.", [claim(ORIGINAL)])])
+    v0_draft = draft("Revenue was $32,681 million.", [claim(ORIGINAL)])
+    write_run(runs, "r_v0", "restatement_v0", [v0_draft])
+    rejected = verified(
+        [Verdict(claim_id="c1", ok=False, check="xbrl", reason="no")], [claim(RESTATED)]
+    )
     write_run(
-        runs, "r_v2", "restatement_v2",
+        runs,
+        "r_v2",
+        "restatement_v2",
         [draft("Revenue was $24,610 million.", [claim(RESTATED)])],
-        [verified([Verdict(claim_id="c1", ok=False, check="xbrl", reason="no")], [claim(RESTATED)])],
+        [rejected],
     )
     assert report_rq2(runs, docs, [question()]) == 0
     out = (docs / "RESULTS_RQ2.md").read_text(encoding="utf-8")

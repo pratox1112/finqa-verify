@@ -152,7 +152,9 @@ def markdown(
     )
 
 
-def report_rq2(runs_dir: Path, docs_dir: Path, questions: list[RestatementQuestion] | None = None) -> int:
+def report_rq2(
+    runs_dir: Path, docs_dir: Path, questions: list[RestatementQuestion] | None = None
+) -> int:
     """Write docs/RESULTS_RQ2.md from the newest V0 and V2 runs on the RQ2a split."""
     questions = questions if questions is not None else load_rq2_questions()
     v0_dir, v0_meta = find_run(runs_dir, V0_CONFIG)
