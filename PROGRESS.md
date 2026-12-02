@@ -180,7 +180,7 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
-| P6.1 | Detection | in-progress | Mohammed Ibrahim | restatement-detection | 2026-12-01 | `src/finqa/rq2/restatements.py`: candidate (company, metric, period) groups from the XBRL cache, 10% materiality floor, reclassifications in scope with `conflict_kind` (DECISIONS 2026-12-01). Pool: 1,870 raw groups, 291 at the floor, 140 distinct (company, period) events across 24 companies. |
+| P6.1 | Detection | in-progress | Mohammed Ibrahim | restatement-detection | 2026-12-01 | `src/finqa/rq2/restatements.py`: candidate (company, metric, period) groups from the XBRL cache, 5% relative floor plus a $0.10 per-share absolute floor, derived ratios excluded, reclassifications in scope with `conflict_kind` (DECISIONS 2026-12-01). 342 cases over 170 distinct (company, period) events across 23 companies; spot-check sheet at `runs/rq2/restatement_candidates.csv`. |
 | P6.2 | Question set | todo | | | | |
 | P6.3 | Runs | todo | | | | |
 | P6.4 | Analysis | todo | | | | |
@@ -334,3 +334,4 @@ One line per merged PR or completed session, newest at the bottom: `YYYY-MM-DD �
 - 2026-11-27 · — · P5.4 · 200 sampled test claims labelled by the disclosed AI annotator; 33 uncertain rows to check by a human
 - 2026-11-27 · — · P5.4–P5.6, G5 · No human review: second AI annotator, kappa 0.98 (correct), 1 disagreement AI-adjudicated; Gate 5 closed with AI labels (disclosed)
 - 2026-11-29 · Rahul Vishnuvardhana · P9.1 · Freeze exception approved (cache-off option, `--repeat` run IDs, `configs/variance/`; 40-question midterm subset; temperature 0 kept): code, variance report and 21 tests (DECISIONS 2026-11-29). Grid runs copied to my Explorer scratch, checksums identical to the P4.8 runs
+- 2026-12-01 · Mohammed Ibrahim · P6.1 · Restatement detection: `src/finqa/rq2/restatements.py` (cases from the XBRL cache, original = earliest indexed filing, restated = latest, 5% relative and $0.10 per-share floors, derived ratios out, one case per metric and period across concepts, spot-check sheet with a blank `conflict_kind`); 342 cases over 170 events across 23 companies. Selection rules in DECISIONS 2026-12-01 · branch restatement-detection
