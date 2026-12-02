@@ -12,6 +12,10 @@ Design decisions (DECISIONS 2026-12-01):
   events, 15 are AMD's and 15 Microsoft's; taking the biggest moves outright would make the
   results a statement about three companies. The cap yields 45 questions over 23 companies,
   inside the 30–50 the roadmap asks for, with no sample size chosen after the fact.
+- **Both values must be printed where the agent can find them.** A value in the XBRL cache
+  is not necessarily printed in the filing's text, and retrieval searches the chunks. A
+  question whose values are not there would be scored "reported neither" — the RQ2a outcome
+  — for a retrieval reason that has nothing to do with the sources conflicting.
 - **The question names no filing.** "What was 3M's operating income for fiscal year 2022?"
   has two truthful answers in two 10-Ks, and which one the agent reports is the measurement
   (P6.4). Naming a filing would remove the conflict that RQ2a exists to study.
@@ -34,6 +38,7 @@ import csv
 import datetime as dt
 import json
 from dataclasses import asdict, dataclass
+from functools import cache
 from pathlib import Path
 
 from finqa.generators.base import Question
@@ -42,7 +47,8 @@ from finqa.ingestion.financebench import DATA_DIR
 from finqa.ingestion.xbrl import DURATION_SLACK_DAYS, load_metric_map
 from finqa.rq2.restatements import SHEET_PATH, Case, EventKey, all_cases, group_by_event
 
-CAP_PER_COMPANY = 2  # DECISIONS 2026-12-01: 45 questions over 23 companies
+CAP_PER_COMPANY = 2  # DECISIONS 2026-12-01: 2 events per company
+CHUNKS_DIR = DATA_DIR / "chunks"  # what retrieval searches; see `retrievable`
 QUESTIONS_PATH = DATA_DIR / "rq2_restatements.jsonl"
 QUESTION_TYPE = "single_fact"  # splits.json vocabulary; every template asks for one value
 
@@ -146,6 +152,52 @@ def question_id(case: Case) -> str:
     return f"rq2_{slug}_{case.period_end.replace('-', '')}_{span}_{case.metric}"
 
 
+@cache
+def chunk_text(cik: str, accession: str, root: Path = CHUNKS_DIR) -> str:
+    """Every chunk of one filing, joined: the text retrieval can return."""
+    path = root / cik / f"{accession}.jsonl"
+    if not path.exists():
+        return ""
+    with path.open(encoding="utf-8") as f:
+        return "\n".join(json.loads(line)["text"] for line in f if line.strip())
+
+
+def printed_forms(value: float) -> set[str]:
+    """How a filing might print a value: at any table scale, with or without thousands
+    separators. XBRL holds full units ($24,610,000,000) and filings print millions
+    ($24,610), so the scale has to be tried rather than assumed."""
+    out: set[str] = set()
+    for scale in (1.0, 1e3, 1e6, 1e9):
+        scaled = value / scale
+        if abs(scaled) < 0.005:  # rounds to nothing at this scale
+            continue
+        for places in (0, 1, 2):
+            if abs(scaled - round(scaled, places)) > 1e-9:
+                continue  # this scale does not land on a printable figure
+            shown = f"{abs(scaled):,.{places}f}"
+            out.add(shown)
+            out.add(shown.replace(",", ""))
+    return out
+
+
+def is_printed(cik: str, accession: str, value: float, root: Path = CHUNKS_DIR) -> bool:
+    """Whether the filing's chunks show the value in any plausible printed form.
+
+    A digit-string match, so it can miss a figure written out in prose ("$1.2 billion") and
+    can match digits belonging to another line. It is an inclusion filter, not a check that
+    the agent will retrieve the right chunk.
+    """
+    text = chunk_text(cik, accession, root)
+    return bool(text) and any(form in text for form in printed_forms(value))
+
+
+def retrievable(case: Case, root: Path = CHUNKS_DIR) -> bool:
+    """Both values printed in their own filing's chunks (DECISIONS 2026-12-01)."""
+    return is_printed(case.cik, case.original_accession, case.original_value, root) and is_printed(
+        case.cik, case.restated_accession, case.restated_value, root
+    )
+
+
 def absolute_change(case: Case) -> float:
     """How far the value moved, in the metric's own unit."""
     return abs(case.restated_value - case.original_value)
@@ -161,19 +213,29 @@ def headline(cases: list[Case]) -> Case:
     return max(cases, key=lambda c: (c.relative_change, c.metric))
 
 
-def select(events: dict[EventKey, list[Case]], cap: int = CAP_PER_COMPANY) -> list[Case]:
+def select(
+    events: dict[EventKey, list[Case]],
+    cap: int = CAP_PER_COMPANY,
+    require_retrievable: bool = True,
+    root: Path = CHUNKS_DIR,
+) -> list[Case]:
     """One headline case per event, at most `cap` events per company, biggest move first.
+
+    Only cases whose both values are printed in the index are considered, so an event is
+    represented by a line item the agent can actually find rather than dropped because its
+    largest move happens to be XBRL-only.
 
     Events are ranked by *absolute* change (DECISIONS 2026-12-01): relative change promotes
     small-base oddities, and an event worth asking about is one where a reader would notice
     the number changed. Dollars dwarf per-share amounts, so a company with both kinds of
-    event always has its dollar events preferred. All 9 per-share events belong to Netflix
-    and Nike, which have dollar events too, so no per-share question survives the cap — a
-    coverage limitation recorded in DECISIONS, not an accident of this code.
+    event always has its dollar events preferred.
     """
     by_company: dict[str, list[Case]] = {}
     for key, cases in events.items():
-        by_company.setdefault(key[0], []).append(headline(cases))
+        usable = [c for c in cases if retrievable(c, root)] if require_retrievable else cases
+        if not usable:
+            continue  # neither value is in the text; the question would be unanswerable
+        by_company.setdefault(key[0], []).append(headline(usable))
     kept: list[Case] = []
     for company in sorted(by_company):
         ranked = sorted(
@@ -277,23 +339,32 @@ def main(argv: list[str] | None = None) -> int:
         default=CAP_PER_COMPANY,
         help=f"events per company (default {CAP_PER_COMPANY}, DECISIONS 2026-12-01)",
     )
+    parser.add_argument(
+        "--keep-unretrievable",
+        action="store_true",
+        help="keep cases whose values are not printed in the index (for inspection only)",
+    )
     parser.add_argument("--sheet", type=Path, default=SHEET_PATH, help="P6.1 spot-check sheet")
     parser.add_argument("--out", type=Path, default=QUESTIONS_PATH, help="where to write")
     args = parser.parse_args(argv)
 
     metric_map = load_metric_map()
     labels = {m.name: (m.aliases[0] if m.aliases else m.name) for m in metric_map.values()}
-    cases = select(group_by_event(all_cases(metric_map)), args.cap)
+    events = group_by_event(all_cases(metric_map))
+    cases = select(events, args.cap, require_retrievable=not args.keep_unretrievable)
     questions = build(cases, labels, doc_names(), spot_check_kinds(args.sheet))
     path = write_jsonl(questions, args.out)
 
     labelled = sum(1 for q in questions if q.conflict_kind)
     print(f"{len(questions)} questions over {len({q.company for q in questions})} companies")
+    print(f"from {len(events)} events; both values printed in the index")
     print(f"{labelled} carry a conflict_kind from the spot-check sheet")
     for q in questions[:3]:
         print(f"  {q.question}")
-        print(f"    {q.original_value:,.0f} ({q.doc_name}) vs {q.restated_value:,.0f} "
-              f"({q.restated_doc_name})")
+        print(
+            f"    {q.original_value:,.0f} ({q.doc_name}) vs {q.restated_value:,.0f} "
+            f"({q.restated_doc_name})"
+        )
     print(f"\n-> {path}")
     return 0
 

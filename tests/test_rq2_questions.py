@@ -7,19 +7,23 @@ import pytest
 
 from finqa.rq2.questions import (
     CAP_PER_COMPANY,
-    absolute_change,
     QUESTION_TYPE,
     RestatementQuestion,
+    absolute_change,
     ask,
     build,
+    chunk_text,
     doc_names,
     headline,
+    is_printed,
     load,
     load_questions,
     months_between,
     period_label,
     possessive,
+    printed_forms,
     question_id,
+    retrievable,
     select,
     spot_check_kinds,
     write_jsonl,
@@ -136,7 +140,8 @@ def test_events_are_ranked_by_how_many_dollars_moved_not_by_percent() -> None:
     big = case(end="2017-12-31", start="2017-01-01", change=0.10, values=(1e9, 1.1e9))
     showy = case(end="2016-12-31", start="2016-01-01", change=0.90, values=(2e6, 3.8e6))
     assert absolute_change(big) > absolute_change(showy)
-    assert [c.period_end for c in select(group_by_event([big, showy]), cap=1)] == ["2017-12-31"]
+    ranked = select(group_by_event([big, showy]), cap=1, require_retrievable=False)
+    assert [c.period_end for c in ranked] == ["2017-12-31"]
 
 
 def test_at_most_cap_events_per_company_biggest_first() -> None:
@@ -145,7 +150,7 @@ def test_at_most_cap_events_per_company_biggest_first() -> None:
         case(end="2017-12-31", start="2017-01-01", values=(100.0, 400.0)),
         case(end="2018-12-31", start="2018-01-01", values=(100.0, 250.0)),
     ]
-    kept = select(group_by_event(cases), cap=2)
+    kept = select(group_by_event(cases), cap=2, require_retrievable=False)
     assert [c.period_end for c in kept] == ["2017-12-31", "2018-12-31"]
 
 
@@ -156,7 +161,7 @@ def test_the_cap_applies_per_company_not_overall() -> None:
         case(company="A", end="2018-12-31", start="2018-01-01", values=(100.0, 700.0)),
         case(company="B", end="2016-12-31", start="2016-01-01", values=(100.0, 110.0)),
     ]
-    kept = select(group_by_event(cases), cap=2)
+    kept = select(group_by_event(cases), cap=2, require_retrievable=False)
     assert sorted(c.company for c in kept) == ["A", "A", "B"]  # B's small move survives
     assert CAP_PER_COMPANY == 2
 
@@ -166,8 +171,9 @@ def test_selection_does_not_depend_on_event_order() -> None:
         case(end="2016-12-31", start="2016-01-01", values=(100.0, 140.0)),
         case(end="2017-12-31", start="2017-01-01", values=(100.0, 140.0)),  # tie, broken by period
     ]
-    forward = select(group_by_event(cases), cap=1)
-    backward = select(group_by_event(list(reversed(cases))), cap=1)
+    forward = select(group_by_event(cases), cap=1, require_retrievable=False)
+    backward = select(group_by_event(list(reversed(cases))), cap=1, require_retrievable=False)
+    assert len(forward) == 1
     assert [c.period_end for c in forward] == [c.period_end for c in backward]
 
 
@@ -256,3 +262,84 @@ def test_every_line_is_one_json_object(tmp_path: Path) -> None:
     lines = path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 1
     assert set(json.loads(lines[0])) == set(RestatementQuestion.__dataclass_fields__)
+
+
+# --- Retrievability: is the value printed where the agent can find it? ----------------------
+
+
+def chunks(tmp_path: Path, cik: str, accession: str, *lines: str) -> Path:
+    """A chunk file holding one filing's text, as the index stores it."""
+    folder = tmp_path / cik
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{accession}.jsonl"
+    path.write_text(
+        "\n".join(json.dumps({"chunk_id": f"c{i}", "text": t}) for i, t in enumerate(lines)),
+        encoding="utf-8",
+    )
+    chunk_text.cache_clear()
+    return path
+
+
+def test_a_value_is_matched_at_the_scale_the_filing_prints_it() -> None:
+    # XBRL holds full units; the filing prints millions.
+    assert "24,610" in printed_forms(24_610_000_000.0)
+    assert "24610" in printed_forms(24_610_000_000.0)
+    assert "2.34" in printed_forms(2.34)
+    assert "155" in printed_forms(155_000_000.0)
+
+
+def test_a_sign_is_ignored_because_filings_print_negatives_in_brackets() -> None:
+    assert printed_forms(-19_000_000.0) == printed_forms(19_000_000.0)
+
+
+def test_a_value_printed_in_the_filing_is_retrievable(tmp_path: Path) -> None:
+    chunks(tmp_path, "1", "acc-1", "| Total equity | 155 |  |  | 877 |")
+    assert is_printed("1", "acc-1", 155_000_000.0, tmp_path) is True
+
+
+def test_a_value_only_in_xbrl_is_not_retrievable(tmp_path: Path) -> None:
+    # Netflix reports GrossProfit in XBRL but never prints "gross profit" in the filing.
+    chunks(tmp_path, "1", "acc-1", "| Revenues | 3,286,000 |", "| Cost of revenues | 2,294,121 |")
+    assert is_printed("1", "acc-1", 991_879_000.0, tmp_path) is False
+
+
+def test_a_filing_with_no_chunks_is_not_retrievable(tmp_path: Path) -> None:
+    chunk_text.cache_clear()
+    assert is_printed("1", "never-indexed", 100.0, tmp_path) is False
+
+
+def test_a_case_needs_both_values_printed_not_just_one(tmp_path: Path) -> None:
+    chunks(tmp_path, "0000066740", "acc-1", "| Net sales | 24,668 |")
+    chunks(tmp_path, "0000066740", "acc-2", "| Net sales | 18,565 |")  # not the restated 18,608
+    one_sided = case(values=(24_668_000_000.0, 18_608_000_000.0), company="3M")
+    assert retrievable(one_sided, tmp_path) is False
+    chunks(tmp_path, "0000066740", "acc-2", "| Net sales | 18,608 |")
+    assert retrievable(one_sided, tmp_path) is True
+
+
+def test_an_event_is_represented_by_a_line_item_the_agent_can_find(tmp_path: Path) -> None:
+    # The event's largest move is XBRL-only; the smaller, printed one carries the question.
+    chunks(tmp_path, "0000066740", "acc-1", "| Net sales | 100 |")
+    chunks(tmp_path, "0000066740", "acc-2", "| Net sales | 140 |")
+    hidden = case(metric="gross_profit", values=(7e9, 9e9))
+    printed = case(metric="revenue", values=(100e6, 140e6))
+    kept = select(group_by_event([hidden, printed]), cap=2, root=tmp_path)
+    assert [c.metric for c in kept] == ["revenue"]
+
+
+def test_an_event_with_nothing_printed_is_dropped(tmp_path: Path) -> None:
+    chunks(tmp_path, "0000066740", "acc-1", "| nothing useful |")
+    chunks(tmp_path, "0000066740", "acc-2", "| nothing useful |")
+    assert select(group_by_event([case(values=(100e6, 140e6))]), cap=2, root=tmp_path) == []
+
+
+def test_the_filter_can_be_turned_off_for_inspection(tmp_path: Path) -> None:
+    chunks(tmp_path, "0000066740", "acc-1", "| nothing useful |")
+    chunks(tmp_path, "0000066740", "acc-2", "| nothing useful |")
+    kept = select(
+        group_by_event([case(values=(100e6, 140e6))]),
+        cap=2,
+        require_retrievable=False,
+        root=tmp_path,
+    )
+    assert len(kept) == 1
