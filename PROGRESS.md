@@ -11,8 +11,8 @@ Live status of the project. **[ROADMAP.md](ROADMAP.md) says what to build; this 
 | **Current phase** | Phase 6 (Phase 5 complete) |
 | **Next milestone** | M1: Midterm report — due *[date]* |
 | **Gates passed** | Gate 3, Gate 4, Gate 5 (Gates 0–2: see their rows) |
-| **Open blockers** | 1 (Gate 9: midterm runs not on the cluster) |
-| **Last updated** | 2026-11-30 by Rahul Vishnuvardhana |
+| **Open blockers** | 1 (Gate 9: `final_labels.jsonl` for P9.2(b), and the P9.7 example pick) |
+| **Last updated** | 2026-12-02 by Rahul Vishnuvardhana |
 
 ---
 
@@ -44,7 +44,7 @@ Live status of the project. **[ROADMAP.md](ROADMAP.md) says what to build; this 
 
 | Task | Waiting on | Who can unblock | Since |
 |---|---|---|---|
-| G9 | The pinned midterm runs (`2026-11-08_*_835b8b8`, `2026-11-07_*_876a8ae`) in one clone with all other runs, or a team decision to treat the midterm tables as a snapshot outside `finqa report` | Whoever holds those runs; the team | 2026-11-30 |
+| G9 | `final_labels.jsonl` for the claim-label figure (P9.2(b)), and the P9.7 example pick | Pratosh Karthikeyan (labels); Rahul Vishnuvardhana (examples) | 2026-12-02 |
 
 ---
 
@@ -219,7 +219,7 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 | P9.5 | Flip matrices | review | Rahul Vishnuvardhana | [#39](https://github.com/pratox1112/finqa-verify/pull/39) | 2026-11-30 | Table G-C (3 x 3 flip matrices) computed on the test grid by Explorer job 12266652 (main at e2d6c18, clean; 1 h 48 min): `docs/RESULTS_GRID.md`. |
 | P9.6 | Cost and latency | review | Rahul Vishnuvardhana | [#39](https://github.com/pratox1112/finqa-verify/pull/39) | 2026-11-30 | Table G-E (latency, tokens, cost) computed on the test grid by Explorer job 12266652 (main at e2d6c18, clean; 1 h 48 min): `docs/RESULTS_GRID.md`. |
 | P9.7 | Examples | todo | Rahul Vishnuvardhana |  | 2026-11-30 | [HUMAN] pick 2–3 per error type from `runs/<draft run>/grid_error_types_do_not_open_while_labelling.csv`, written by job 12266652's grid report into both grid draft runs on the cluster (checked: present in `2026-11-22_r0_v0_7309952` and `2026-11-22_r1_v0_7309952`). |
-| G9 | **GATE 9** | blocked | |  | 2026-11-30 | `uv run finqa report` runs every report, but cannot exit 0 on any clone we can read yet (both cluster clones): the pinned midterm runs (2026-11-08, 2026-11-07) are not on the cluster (DECISIONS 2026-11-30, open); P9.2(b) and P9.7 also pending. |
+| G9 | **GATE 9** | blocked | |  | 2026-12-02 | Midterm runs found on a laptop; a dry run on copies (Explorer job 12311729, no model) regenerated P3, grid and variance byte-identical from the judge cache. 62 closed-book midterm verdicts are in no cache; they are judged again once after the merge (DECISIONS 2026-12-02), in the same job that writes the Gate 8 block. Still waiting on P9.2(b) (`final_labels.jsonl`) and P9.7. |
 
 
 ## Phase 10: Demo
@@ -335,3 +335,4 @@ One line per merged PR or completed session, newest at the bottom: `YYYY-MM-DD �
 - 2026-11-27 · — · P5.4–P5.6, G5 · No human review: second AI annotator, kappa 0.98 (correct), 1 disagreement AI-adjudicated; Gate 5 closed with AI labels (disclosed)
 - 2026-11-29 · Rahul Vishnuvardhana · P9.1 · Freeze exception approved (cache-off option, `--repeat` run IDs, `configs/variance/`; 40-question midterm subset; temperature 0 kept): code, variance report and 21 tests (DECISIONS 2026-11-29). Grid runs copied to my Explorer scratch, checksums identical to the P4.8 runs
 - 2026-11-30 · Rahul Vishnuvardhana · P8.1, P9.1–P9.6, G8 · Explorer job 12266652 on clean main: variance reruns (three cache-off repeats, identical results at T=0 with sequential requests, SD 0) and the grid report (coverage, paired tests, flips, cost, rule-based error types); report writes now archive what they replace, the m1 report reads only its pinned midterm runs, and the grid report puts the coverage table into RESULTS.md as a block (DECISIONS 2026-11-30). Gate 9 blocked on the midterm runs
+- 2026-12-02 · Rahul Vishnuvardhana · G8, G9 · Dry run of `finqa report` on copies with no model (Explorer job 12311729): P3, grid (with the coverage block) and variance regenerate byte-identical; 62 closed-book midterm judge verdicts are in no cache and are judged again after the merge (DECISIONS 2026-12-02); `RESULTS_GRID.md` claim-label line matched to the code

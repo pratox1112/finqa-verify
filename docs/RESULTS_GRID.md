@@ -170,4 +170,4 @@ Top reasons a check could not run (268 check results; not-applicable checks are 
 | R1-V1 | 0 | 3 | 0 | 0 | 14 | 0 | 10 | 27 |
 | R1-V2 | 0 | 0 | 0 | 0 | 13 | 0 | 10 | 23 |
 
-**(b) Human labels, sampled claims.** Pending: no Phase 5 final labels were given (`--labels`).
+**(b) Phase 5 claim labels (AI, double-annotated, no human validation), sampled claims.** Pending: no Phase 5 final labels were given (`--labels`).
