@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from finqa.eval import stats, tables
+from finqa.eval import outputs, stats, tables
 from finqa.eval.runner import RunRefused, read_jsonl
 from finqa.eval.scoring import Gold, is_refusal
 from finqa.generators.base import Question
@@ -375,9 +375,10 @@ def judge_agreement(out_dir: Path, runs_dir: Path) -> tuple[Path, Path]:
         if v is None or v.method != "judge":
             raise RunRefused(f"{f.row_id}: {f.run_id} has no judge verdict for {f.question_id}")
     report = out_dir / "agreement.md"
-    report.write_text(agreement_markdown(final, verdicts, blank, conflict, pairs), "utf-8")
+    outputs.write(report, agreement_markdown(final, verdicts, blank, conflict, pairs))
     annotations = out_dir / "annotations.jsonl"
-    annotations.write_text(
+    outputs.write(
+        annotations,
         "".join(
             Annotation(
                 question_id=f.question_id,
@@ -391,7 +392,6 @@ def judge_agreement(out_dir: Path, runs_dir: Path) -> tuple[Path, Path]:
             + "\n"
             for f in final
         ),
-        encoding="utf-8",
     )
     return report, annotations
 
@@ -487,5 +487,5 @@ def compare_errata(out_dir: Path) -> Path:
 
         lines.append(f"| {qid} | {cell(a, va)} | {cell(b, vb)} | {outcome} |")
     path = out_dir / "errata.md"
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    outputs.write(path, "\n".join(lines) + "\n")
     return path

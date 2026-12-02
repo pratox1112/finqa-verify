@@ -63,7 +63,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--labels",
         type=Path,
         default=None,
-        help="Phase 5 final_labels.jsonl, for the grid report's human-label error-type figure",
+        help="Phase 5 final_labels.jsonl (AI claim labels), for the grid report's claim-label "
+        "error-type figure",
     )
     return parser
 

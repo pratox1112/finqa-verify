@@ -18,7 +18,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from finqa.config import CONFIGS_DIR, Config, load_config
-from finqa.eval import tables
+from finqa.eval import outputs, tables
 from finqa.eval.questions import load_questions
 from finqa.eval.runner import RUNS_DIR, RunRefused, read_jsonl
 from finqa.eval.scoring import Gold, Judge, load_gold
@@ -128,7 +128,7 @@ def compare_command(
         )
     report = agreement_report(run_a, drafts[run_a], rows[run_a], run_b, drafts[run_b], rows[run_b])
     out = runs_dir / run_b / f"agreement_vs_{run_a}.md"
-    out.write_text(report, encoding="utf-8")
+    outputs.write(out, report)
     print(report)
     print(f"-> {out}")
     return 0

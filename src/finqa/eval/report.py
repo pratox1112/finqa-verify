@@ -3,8 +3,10 @@
     uv run finqa report --milestone m1                   # full test split (default)
     uv run finqa report --milestone m1 --scope subset    # the 40-question midterm subset
 
-Reads the newest S0 and R0 test-split runs of the chosen scope in runs/ (run_meta.json: split
-"test"; subset null for the full split, "midterm_subset.json" for the subset), scores them
+Reads the pinned S0 and R0 test-split runs of the chosen scope (M1_RUNS: the runs behind the
+published midterm tables; refused if absent, so newer runs can never replace them silently),
+checked against run_meta.json (split "test"; subset null for the full split,
+"midterm_subset.json" for the subset), scores them
 against gold (finqa.eval.scoring; text answers through each run's own model as judge, whose
 calls are cached) and writes (the subset scope adds "_midterm_subset" to the docs file names):
 
@@ -15,6 +17,10 @@ calls are cached) and writes (the subset scope adds "_midterm_subset" to the doc
   docs/figures/m1_error_types.tex        Figure M1-1, a plain-LaTeX bar chart for the report
   runs/{run_id}/scores.jsonl             one scored row per question, per run
   runs/{R0 run_id}/error_spotcheck.csv   the classified R0 errors, for the human spot-check
+
+docs/RESULTS.md also holds named blocks other commands write (finqa.eval.outputs: the grid
+coverage tables, the claim-agreement table); the m1 report keeps them when it rewrites the
+file. Every write archives the file it replaces (runs/_archive/).
 
 Nothing here decides correctness except finqa.eval.scoring; the retrieval diagnostic and the
 error classifier only describe answers already scored (ROADMAP rule 10).
@@ -32,7 +38,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from finqa.config import Config
-from finqa.eval import error_types, retrieval_diag, stats, tables
+from finqa.eval import error_types, outputs, retrieval_diag, stats, tables
 from finqa.eval.questions import load_questions
 from finqa.eval.runner import RUNS_DIR, RunRefused, read_jsonl
 from finqa.eval.scoring import Gold, Judge, load_gold
@@ -44,8 +50,15 @@ DOCS_DIR = REPO_ROOT / "docs"
 DATA_DIR = REPO_ROOT / "data"
 PILOT_PATH = DOCS_DIR / "PILOT.md"
 SUBSET = "midterm_subset.json"
+RESULTS_MD = "RESULTS.md"  # the full-scope m1 file, shared with other reports' blocks
 SCOPES: dict[str, str | None] = {"full": None, "subset": SUBSET}  # --scope -> meta "subset"
 S0, R0 = "s0_closed_book", "r0_v0"
+# The runs behind the published midterm tables, per scope: (S0 run, R0 run) (DECISIONS
+# 2026-11-30). The report refuses rather than read other runs of the same configs.
+M1_RUNS: dict[str, tuple[str, str]] = {
+    "full": ("2026-11-08_s0_closed_book_835b8b8", "2026-11-08_r0_v0_835b8b8"),
+    "subset": ("2026-11-07_s0_closed_book_876a8ae", "2026-11-07_r0_v0_876a8ae"),
+}
 
 # question_id -> (cik, 10-K fiscal year or None) for the classifier's XBRL rules
 Locate = Callable[[Question], tuple[str | None, int | None]]
@@ -70,6 +83,22 @@ def find_run(runs_dir: Path, config_name: str, subset: str | None = None) -> Pat
         where = subset or "the full test split"
         raise RunRefused(f"no test run of {config_name} on {where} in {runs_dir}")
     return matches[-1]
+
+
+def find_pinned_run(runs_dir: Path, run_id: str, config_name: str, subset: str | None) -> Path:
+    """The run folder `run_id`, checked to be a test-split run of `config_name` on `subset`."""
+    run_dir = runs_dir / run_id
+    meta_path = run_dir / "run_meta.json"
+    if not meta_path.exists():
+        raise RunRefused(
+            f"pinned m1 run {run_id} is not in {runs_dir} (the published midterm tables come "
+            "from it; copy it in rather than report on other runs)"
+        )
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    got = (meta["config_name"], meta["split"], meta.get("subset"))
+    if got != (config_name, "test", subset):
+        raise RunRefused(f"{run_id} is {got}, not a test run of {config_name} on {subset}")
+    return run_dir
 
 
 def run_config(run_dir: Path) -> Config:
@@ -326,6 +355,7 @@ def report_all(
     locate: Locate | None,
     lookup: error_types.Lookup | None,
     labels: Path | None,
+    m1_runs: dict[str, tuple[str, str]] | None = None,
 ) -> int:
     """Every report in turn (m1 on the full split). One that refuses (its runs are missing or
     unfinished) does not stop the others; the refusals are listed and the exit code is 2."""
@@ -343,6 +373,7 @@ def report_all(
                 locate=locate,
                 lookup=lookup,
                 labels=labels,
+                m1_runs=m1_runs,
             )
         except RunRefused as e:
             refused.append(f"{name}: {e}")
@@ -363,6 +394,7 @@ def report_command(
     locate: Locate | None = None,
     lookup: error_types.Lookup | None = error_types.xbrl_lookup,
     labels: Path | None = None,
+    m1_runs: dict[str, tuple[str, str]] | None = None,
 ) -> int:
     """`finqa report`: regenerate every table and figure for a milestone (ROADMAP M1.9; p3 is
     the Phase 3 2 x 2, finqa.eval.report_p3; grid the retrieval x verification 2 x 3,
@@ -371,7 +403,16 @@ def report_command(
         if scope != "full":
             raise RunRefused("--scope subset is for --milestone m1 only")
         return report_all(
-            runs_dir, docs_dir, data_dir, questions, gold, make_judge, locate, lookup, labels
+            runs_dir,
+            docs_dir,
+            data_dir,
+            questions,
+            gold,
+            make_judge,
+            locate,
+            lookup,
+            labels,
+            m1_runs,
         )
     if milestone == "p3":
         if scope != "full":
@@ -416,13 +457,15 @@ def report_command(
         raise RunRefused(f"unknown scope {scope!r}; use one of {sorted(SCOPES)}")
     subset = SCOPES[scope]
     suffix = "" if scope == "full" else "_midterm_subset"
+    pinned = dict(zip((S0, R0), (m1_runs or M1_RUNS)[scope], strict=True))
+    run_dirs = {name: find_pinned_run(runs_dir, pinned[name], name, subset) for name in (S0, R0)}
     questions = questions or {q.question_id: q for q in load_questions("test")}
     gold = gold or load_gold()
     rows: dict[str, list[tables.Row]] = {}
     drafts: dict[str, list[Draft]] = {}
     cfgs: dict[str, Config] = {}
     for name in (S0, R0):
-        run_dir = find_run(runs_dir, name, subset)
+        run_dir = run_dirs[name]
         cfgs[name] = cfg = run_config(run_dir)
         drafts[name] = read_jsonl(run_dir / "drafts.jsonl", Draft)
         judge = make_judge(cfg, run_dir.name)
@@ -456,12 +499,13 @@ def report_command(
     )
     refused = sum(r.outcome == "refused" for r in rows[R0])
     n = len(rows[R0])
-    runs = ", ".join(f"`{find_run(runs_dir, name, subset).name}`" for name in (S0, R0))
+    runs = ", ".join(f"`{run_dirs[name].name}`" for name in (S0, R0))
     results = "\n".join(
         [
             "# Results\n",
             f"Generated by `uv run finqa report --milestone m1 --scope {scope}`; do not edit "
-            "by hand. "
+            "by hand. Sections outside `finqa:` blocks come from this command; each block at "
+            "the end names the command that generated it. "
             f"Runs: {runs}. Model `{r0_cfg.model.id}`, thinking `{r0_cfg.model.thinking}`, "
             f"temperature {r0_cfg.model.temperature}.\n",
             accuracy_section(rows, n, scope),
@@ -473,12 +517,9 @@ def report_command(
     )
     (docs_dir / "figures").mkdir(parents=True, exist_ok=True)
     results_path = docs_dir / f"RESULTS{suffix}.md"
-    results_path.write_text(results, encoding="utf-8")
-    (docs_dir / "figures" / f"m1_error_types{suffix}.tex").write_text(
-        figure_tex(diagnoses), encoding="utf-8"
-    )
-    (find_run(runs_dir, R0, subset) / "error_spotcheck.csv").write_text(
-        spotcheck_csv(diagnoses, questions), encoding="utf-8"
-    )
+    old = results_path.read_text(encoding="utf-8") if results_path.exists() else ""
+    outputs.write(results_path, outputs.keep_blocks(results, old))
+    outputs.write(docs_dir / "figures" / f"m1_error_types{suffix}.tex", figure_tex(diagnoses))
+    outputs.write(run_dirs[R0] / "error_spotcheck.csv", spotcheck_csv(diagnoses, questions))
     print(f"M1 report ({scope}): {n} questions per system -> {results_path}")
     return 0
