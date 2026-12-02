@@ -1,0 +1,10 @@
+# RQ2a (ROADMAP P6.3): agent, grounded verification, on the restatement question set.
+# The headline RQ2a measure is V2's false-rejection rate on claims that match the original
+# filing: both values are truthfully reported, so rejecting one is a false rejection.
+retrieval:
+  arm: "agentic"
+  calculator: true
+verification:
+  arm: "grounded"
+data:
+  question_split: "rq2_restatements"

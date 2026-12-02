@@ -2,6 +2,7 @@
 
 uv run finqa draft  --config configs/grid/r0_v0.yaml --split dev
 uv run finqa draft  --config configs/grid/r0_v0.yaml --split test --subset data/midterm_subset.json
+uv run finqa draft  --config configs/rq2/restatement_v0.yaml
 uv run finqa verify --run <run_id> --config configs/grid/r0_v1.yaml
 uv run finqa report --milestone m1
 """
@@ -21,7 +22,10 @@ def build_parser() -> argparse.ArgumentParser:
     draft = sub.add_parser("draft", help="run a generator over a split and save its drafts")
     draft.add_argument("--config", required=True, help="experiment YAML under configs/")
     draft.add_argument(
-        "--split", choices=["dev", "test"], default=None, help="default: data.question_split"
+        "--split",
+        choices=["dev", "test", "rq2_restatements"],
+        default=None,
+        help="default: data.question_split; rq2_restatements is the RQ2a set (ROADMAP P6.2)",
     )
     draft.add_argument("--limit", type=int, default=None, help="first N questions (dev only)")
     draft.add_argument(
