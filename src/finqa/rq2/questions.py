@@ -12,10 +12,11 @@ Design decisions (DECISIONS 2026-12-01):
   events, 15 are AMD's and 15 Microsoft's; taking the biggest moves outright would make the
   results a statement about three companies. The cap yields 45 questions over 23 companies,
   inside the 30–50 the roadmap asks for, with no sample size chosen after the fact.
-- **Both values must be printed where the agent can find them.** A value in the XBRL cache
-  is not necessarily printed in the filing's text, and retrieval searches the chunks. A
-  question whose values are not there would be scored "reported neither" — the RQ2a outcome
-  — for a retrieval reason that has nothing to do with the sources conflicting.
+- **Both values must be printed where the agent can find them**, in a form of at least
+  `MIN_MATCH_DIGITS` digits. A value in the XBRL cache is not necessarily printed in the
+  filing's text, and retrieval searches the chunks. A question whose values are not there
+  would be scored "reported neither" — the RQ2a outcome — for a retrieval reason that has
+  nothing to do with the sources conflicting.
 - **The question names no filing.** "What was 3M's operating income for fiscal year 2022?"
   has two truthful answers in two 10-Ks, and which one the agent reports is the measurement
   (P6.4). Naming a filing would remove the conflict that RQ2a exists to study.
@@ -49,6 +50,7 @@ from finqa.rq2.restatements import SHEET_PATH, Case, EventKey, all_cases, group_
 
 CAP_PER_COMPANY = 2  # DECISIONS 2026-12-01: 2 events per company
 CHUNKS_DIR = DATA_DIR / "chunks"  # what retrieval searches; see `retrievable`
+MIN_MATCH_DIGITS = 3  # DECISIONS 2026-12-01: "2" is not evidence that a value is printed
 QUESTIONS_PATH = DATA_DIR / "rq2_restatements.jsonl"
 QUESTION_TYPE = "single_fact"  # splits.json vocabulary; every template asks for one value
 
@@ -165,7 +167,13 @@ def chunk_text(cik: str, accession: str, root: Path = CHUNKS_DIR) -> str:
 def printed_forms(value: float) -> set[str]:
     """How a filing might print a value: at any table scale, with or without thousands
     separators. XBRL holds full units ($24,610,000,000) and filings print millions
-    ($24,610), so the scale has to be tried rather than assumed."""
+    ($24,610), so the scale has to be tried rather than assumed.
+
+    Forms of fewer than `MIN_MATCH_DIGITS` digits are left out (DECISIONS 2026-12-01). A
+    -$2M figure in a table printed in millions is the string "2", which matches almost any
+    table, so a short form is evidence of nothing. A value with no long enough form is not
+    treated as printed at all, which is the intended outcome: it cannot be verified.
+    """
     out: set[str] = set()
     for scale in (1.0, 1e3, 1e6, 1e9):
         scaled = value / scale
@@ -175,6 +183,8 @@ def printed_forms(value: float) -> set[str]:
             if abs(scaled - round(scaled, places)) > 1e-9:
                 continue  # this scale does not land on a printable figure
             shown = f"{abs(scaled):,.{places}f}"
+            if sum(c.isdigit() for c in shown) < MIN_MATCH_DIGITS:
+                continue
             out.add(shown)
             out.add(shown.replace(",", ""))
     return out

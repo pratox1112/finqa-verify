@@ -7,6 +7,7 @@ import pytest
 
 from finqa.rq2.questions import (
     CAP_PER_COMPANY,
+    MIN_MATCH_DIGITS,
     QUESTION_TYPE,
     RestatementQuestion,
     absolute_change,
@@ -290,6 +291,20 @@ def test_a_value_is_matched_at_the_scale_the_filing_prints_it() -> None:
 
 def test_a_sign_is_ignored_because_filings_print_negatives_in_brackets() -> None:
     assert printed_forms(-19_000_000.0) == printed_forms(19_000_000.0)
+
+
+def test_a_form_too_short_to_be_evidence_is_not_used() -> None:
+    # -$2M in a table printed in millions is "2", which matches almost any table
+    # (DECISIONS 2026-12-01). Only the thousands form carries enough digits.
+    assert MIN_MATCH_DIGITS == 3
+    assert "2" not in printed_forms(-2_000_000.0)
+    assert "2,000" in printed_forms(-2_000_000.0)
+    assert "61" not in printed_forms(61_000_000.0)
+
+
+def test_a_value_with_no_long_enough_form_counts_as_not_printed(tmp_path: Path) -> None:
+    chunks(tmp_path, "1", "acc-1", "| Restructuring | 2 |  | 373 |")
+    assert is_printed("1", "acc-1", 2_000_000.0, tmp_path) is False
 
 
 def test_a_value_printed_in_the_filing_is_retrievable(tmp_path: Path) -> None:
