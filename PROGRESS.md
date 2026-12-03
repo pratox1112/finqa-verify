@@ -204,8 +204,8 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
-| P8.1 | Coverage analysis | review | Rahul Vishnuvardhana | branch coverage-block-in-results | 2026-12-02 | Coverage (Table G-D) computed on the test grid (job 12266652; `docs/RESULTS_GRID.md`, merged in [#39](https://github.com/pratox1112/finqa-verify/pull/39)). Written into `docs/RESULTS.md` as the `grid-coverage` block by `uv run finqa report` on Explorer job 12337447 (clean main at 44344c3, 10 min): the block is the only change (68 lines added, none removed). |
-| G8 | **GATE 8** | review |  | branch coverage-block-in-results | 2026-12-02 | Coverage table in `docs/RESULTS.md` (`grid-coverage` block), generated on Explorer job 12337447 (clean main at 44344c3, 10 min). Done when this branch merges. |
+| P8.1 | Coverage analysis | review | Rahul Vishnuvardhana | [#41](https://github.com/pratox1112/finqa-verify/pull/41) | 2026-12-02 | Coverage (Table G-D) computed on the test grid (job 12266652; `docs/RESULTS_GRID.md`, merged in [#39](https://github.com/pratox1112/finqa-verify/pull/39)). Written into `docs/RESULTS.md` as the `grid-coverage` block by `uv run finqa report` on Explorer job 12337447 (clean main at 44344c3, 10 min): the block is the only change (68 lines added, none removed). |
+| G8 | **GATE 8** | review |  | [#41](https://github.com/pratox1112/finqa-verify/pull/41) | 2026-12-02 | Coverage table in `docs/RESULTS.md` (`grid-coverage` block), generated on Explorer job 12337447 (clean main at 44344c3, 10 min). Done when this branch merges. |
 
 
 ## Phase 9: Variance and statistics
