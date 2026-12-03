@@ -327,3 +327,60 @@ def test_feedback_leaves_out_claims_that_only_lack_a_citation() -> None:
     verdicts = verifier.check(draft(cs), cs, MMM)
     assert failed(verdicts) == ["c1", "c3"] and revisable(verdicts) == ["c3"]
     assert feedback(verdicts).startswith("- c3: recomputation: ")
+
+
+# --- question context: FinanceBench first, then the RQ2a question file -------------------
+
+FB_RECORD = {"financebench_id": "financebench_id_x", "company": "3M", "question": "fb question?"}
+
+
+def rq2_file(tmp_path: Path, question_id: str, cik: str, question: str) -> Path:
+    import json
+
+    from finqa.rq2.questions import RestatementQuestion
+
+    fields = {f: "" for f in RestatementQuestion.__dataclass_fields__}
+    fields.update(question_id=question_id, cik=cik, question=question, period_start=None)
+    for f in ("doc_period",):
+        fields[f] = 2023
+    for f in ("original_value", "restated_value", "relative_change"):
+        fields[f] = 1.0
+    path = tmp_path / "rq2.jsonl"
+    path.write_text(json.dumps(fields) + "\n", encoding="utf-8")
+    return path
+
+
+def test_context_reads_financebench_then_rq2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from finqa.ingestion import financebench
+
+    monkeypatch.setattr(financebench, "load", lambda *a, **k: [FB_RECORD])
+    path = rq2_file(tmp_path, "rq2_x", "0000000001", "rq2 question?")
+    context = grounded._financebench_context(path)
+    assert context("financebench_id_x") == ("fb question?", MMM)
+    assert context("rq2_x") == ("rq2 question?", "0000000001")
+    assert context("unknown") == ("(question text not available)", None)
+
+
+def test_context_without_rq2_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from finqa.ingestion import financebench
+
+    monkeypatch.setattr(financebench, "load", lambda *a, **k: [FB_RECORD])
+    context = grounded._financebench_context(tmp_path / "missing.jsonl")
+    assert context("rq2_x") == ("(question text not available)", None)
+    assert context("financebench_id_x") == ("fb question?", MMM)
+
+
+def test_every_committed_rq2_question_has_a_company() -> None:
+    """Before this fix V2's XBRL check said "company not known" on every RQ2a claim."""
+    from finqa.rq2.questions import QUESTIONS_PATH, load
+
+    if not QUESTIONS_PATH.exists():
+        pytest.skip("RQ2a question set not built")
+    context = grounded._rq2_context()
+    questions = load()
+    assert questions and set(context) == {q.question_id for q in questions}
+    assert all(
+        cik and text == q.question for q in questions for text, cik in [context[q.question_id]]
+    )
