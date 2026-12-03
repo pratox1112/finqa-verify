@@ -619,7 +619,7 @@ The filter is applied against the **chunks**, not the raw filings, because that 
 
 **Configs:** `configs/rq2/restatement_v0.yaml` (agentic, `verification: none`) and `restatement_v2.yaml` (agentic, `verification: grounded`), matching the roadmap's "agentic arm with V0 and V2". Both set `calculator: true`, as R1 does in the grid.
 
-**Smoke test (no network, no model calls):** the dummy generator and verifier were run over all 37 questions, confirming that the split loads, the dirty-tree guard refuses, `run_meta.json` records `split: rq2_restatements` and the frozen `vllm:Qwen/Qwen3.8-27B`, drafts and `verified_grounded.jsonl` are written, and a rerun resumes instead of redoing work. **No real model has run on this split yet**, because `VLLM_BASE_URL` is not set on this machine; that is still to do on Explorer.
+**Smoke test (no network, no model calls):** the dummy generator and verifier were run over all **39** questions (re-run 2026-12-02 after the stale chunk files were regenerated and the set grew from 37), confirming that the split loads, the dirty-tree guard refuses, `run_meta.json` records `split: rq2_restatements` and the frozen `vllm:Qwen/Qwen3.8-27B`, drafts and `verified_grounded.jsonl` are written, and a rerun resumes instead of redoing work. **No real model has run on this split yet**, because `VLLM_BASE_URL` is not set on this machine; that is still to do on Explorer.
 
 ## 2026-12-02 · Mohammed Ibrahim · RQ2a analysis (P6.4): what counts as reporting a value, and what counts as a false rejection
 
