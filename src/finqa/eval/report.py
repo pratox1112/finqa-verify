@@ -59,6 +59,11 @@ M1_RUNS: dict[str, tuple[str, str]] = {
     "full": ("2026-11-08_s0_closed_book_835b8b8", "2026-11-08_r0_v0_835b8b8"),
     "subset": ("2026-11-07_s0_closed_book_876a8ae", "2026-11-07_r0_v0_876a8ae"),
 }
+# Phase 5 final claim labels (AI labels, DECISIONS 2026-11-27). Gitignored like every run
+# output; `finqa report` reads them by default so that one command regenerates every table and
+# figure, the claim-label section included (Gate 9; DECISIONS 2026-12-02).
+DEFAULT_LABELS = RUNS_DIR / "labels" / "ai_double" / "final_labels.jsonl"
+LABEL_MILESTONES = ("all", "grid")  # the reports that use claim labels
 
 # question_id -> (cik, 10-K fiscal year or None) for the classifier's XBRL rules
 Locate = Callable[[Question], tuple[str | None, int | None]]
@@ -343,6 +348,21 @@ def default_locate() -> Locate:
 
 
 MILESTONES = ("m1", "p3", "grid", "variance", "rq2")
+
+
+def default_labels(milestone: str, labels: Path | None, default: Path | None = None) -> Path | None:
+    """The claim labels `finqa report` uses: `--labels` when given; for the reports that use
+    labels, the Phase 5 final labels at DEFAULT_LABELS, refused when that file is missing (a
+    report without them would write its claim-label section as pending); None otherwise."""
+    if labels is not None or milestone not in LABEL_MILESTONES:
+        return labels
+    path = default if default is not None else DEFAULT_LABELS
+    if not path.exists():
+        raise RunRefused(
+            f"no final claim labels at {path}: copy Phase 5's final_labels.jsonl there "
+            "(DECISIONS 2026-12-02), or pass --labels"
+        )
+    return path
 
 
 def report_all(

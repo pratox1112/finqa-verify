@@ -64,7 +64,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help="Phase 5 final_labels.jsonl (AI claim labels), for the grid report's claim-label "
-        "error-type figure",
+        "error-type figure; default for all and grid: runs/labels/ai_double/final_labels.jsonl "
+        "(refused when missing)",
     )
     return parser
 
@@ -85,7 +86,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "report":
             from finqa.eval import report
 
-            return report.report_command(args.milestone, args.scope, labels=args.labels)
+            labels = report.default_labels(args.milestone, args.labels)
+            return report.report_command(args.milestone, args.scope, labels=labels)
         return runner.verify_command(args.run, args.config)
     except runner.RunRefused as e:
         print(f"refused: {e}", file=sys.stderr)

@@ -39,11 +39,11 @@ from finqa.schemas import Annotation, Draft, ErrorType, VerifiedResult
 
 RESULTS_FILE = "RESULTS_GRID.md"
 # Phase 5 claim labels are AI labels with no human validation; never call them human labels
-# (DECISIONS 2026-11-27, safeguard 2). The figure's file name is unchanged.
+# (DECISIONS 2026-11-27, safeguard 2), not even in a file name (renamed, DECISIONS 2026-12-02).
 LABEL_SOURCE = "Phase 5 claim labels (AI, double-annotated, no human validation)"
 COVERAGE_BLOCK = "grid-coverage"  # its block in docs/RESULTS.md (Gate 8; finqa.eval.outputs)
 RULE_FIGURE = "grid_error_types.tex"
-HUMAN_FIGURE = "grid_error_types_human.tex"
+CLAIM_FIGURE = "grid_error_types_claims.tex"
 # per draft run: one row per wrong answer (P9.7); names cells and error types, so annotators
 # must not open it while labelling (like annotation.KEY_FILE)
 CANDIDATES_FILE = "grid_error_types_do_not_open_while_labelling.csv"
@@ -332,7 +332,7 @@ def error_type_section(
         "unit differs from (a). Cells have different numbers of labelled claims, so compare "
         "shares, not bar lengths; the figure prints k of n labelled after each bar. Share "
         "incorrect has a bootstrap 95% CI over labelled claims. "
-        f"Figure: `docs/figures/{HUMAN_FIGURE}`.\n",
+        f"Figure: `docs/figures/{CLAIM_FIGURE}`.\n",
         "| Cell | Labelled claims | Labelled incorrect |",
         "|---|---|---|",
     ]
@@ -500,7 +500,7 @@ def report_grid(
     if human is not None:
         human_fig = {label: c for label, (_, c) in human.items()}
         ends = {label: f"{sum(c.values())} of {n} labelled" for label, (n, c) in human.items()}
-        outputs.write(figures / HUMAN_FIGURE, stacked_tikz(human_fig, "AI claim labels", ends))
+        outputs.write(figures / CLAIM_FIGURE, stacked_tikz(human_fig, "AI claim labels", ends))
     path = docs_dir / RESULTS_FILE
     gen_failed = {
         label: sum(d.error is not None for d in drafts[label.split("-")[0]]) for label in grid.CELLS
