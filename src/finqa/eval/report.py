@@ -342,7 +342,7 @@ def default_locate() -> Locate:
     return locate
 
 
-MILESTONES = ("m1", "p3", "grid", "variance")
+MILESTONES = ("m1", "p3", "grid", "variance", "rq2")
 
 
 def report_all(
@@ -438,6 +438,12 @@ def report_command(
             data_dir=data_dir,
             labels=labels,
         )
+    if milestone == "rq2":
+        if scope != "full":
+            raise RunRefused("--scope subset is for --milestone m1 only")
+        from finqa.rq2.report import report_rq2
+
+        return report_rq2(runs_dir, docs_dir)
     if milestone == "variance":
         if scope != "full":
             raise RunRefused("--scope subset is for --milestone m1 only")
