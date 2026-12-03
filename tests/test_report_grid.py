@@ -268,7 +268,7 @@ def test_rule_based_error_types_per_cell(setup) -> None:
     fig = (docs / "figures" / report_grid.RULE_FIGURE).read_text(encoding="utf-8")
     assert fig.count(r"\node[anchor=east") == 6
     assert "rule-based" in fig
-    assert not (docs / "figures" / report_grid.HUMAN_FIGURE).exists()
+    assert not (docs / "figures" / report_grid.CLAIM_FIGURE).exists()
     rows = (runs / run_ids["r0_v0"] / report_grid.CANDIDATES_FILE).read_text().splitlines()
     assert rows[0] == "cell,question_id,error_type,detail"
     assert len(rows) == 1 + 3 + 3 + 2  # header + R0's three cells
@@ -316,7 +316,7 @@ def test_human_label_error_types(setup, tmp_path: Path) -> None:
     human = out.split(f"(b) {report_grid.LABEL_SOURCE}", 1)[1]
     row = cell_row(human, "R1-V2", "incorrect claims |")
     assert row == "| R1-V2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |"  # wrong_period first
-    fig = (docs / "figures" / report_grid.HUMAN_FIGURE).read_text(encoding="utf-8")
+    fig = (docs / "figures" / report_grid.CLAIM_FIGURE).read_text(encoding="utf-8")
     assert "{1 of 2 labelled}" in fig and "{0 of 0 labelled}" in fig
 
 
@@ -588,3 +588,68 @@ def test_coverage_block_without_a_results_md(setup) -> None:
     assert make_report(runs, docs, questions) == 0
     text = (docs / "RESULTS.md").read_text(encoding="utf-8")
     assert text.startswith(f"<!-- finqa:{report_grid.COVERAGE_BLOCK} begin -->")
+
+
+# --- default claim labels for `finqa report` (Gate 9; DECISIONS 2026-12-02) ----------------
+
+
+def test_default_labels_given_path_is_kept(tmp_path: Path) -> None:
+    given = tmp_path / "mine.jsonl"
+    for milestone in ("all", "grid", "m1", "p3", "variance", "rq2"):
+        assert report.default_labels(milestone, given, default=tmp_path / "absent") == given
+
+
+def test_default_labels_only_for_reports_that_use_labels(tmp_path: Path) -> None:
+    for milestone in ("m1", "p3", "variance", "rq2"):
+        assert report.default_labels(milestone, None, default=tmp_path / "absent") is None
+
+
+def test_default_labels_used_when_present(tmp_path: Path) -> None:
+    default = tmp_path / "final_labels.jsonl"
+    default.write_text("", encoding="utf-8")
+    for milestone in ("all", "grid"):
+        assert report.default_labels(milestone, None, default=default) == default
+
+
+def test_default_labels_missing_is_refused(tmp_path: Path) -> None:
+    for milestone in ("all", "grid"):
+        with pytest.raises(runner.RunRefused, match="no final claim labels"):
+            report.default_labels(milestone, None, default=tmp_path / "absent.jsonl")
+
+
+def test_default_labels_path_is_the_phase5_file() -> None:
+    assert report.DEFAULT_LABELS == runner.RUNS_DIR / "labels" / "ai_double" / "final_labels.jsonl"
+
+
+def test_cli_report_refuses_without_default_labels(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from finqa import cli
+
+    monkeypatch.setattr(report, "DEFAULT_LABELS", tmp_path / "absent.jsonl")
+    called: list[object] = []
+    monkeypatch.setattr(report, "report_command", lambda *a, **k: called.append(k) or 0)
+    assert cli.main(["report"]) == 2
+    assert cli.main(["report", "--milestone", "grid"]) == 2
+    assert "no final claim labels" in capsys.readouterr().err
+    assert called == []  # refused before any report runs
+
+
+def test_cli_report_passes_default_labels(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from finqa import cli
+
+    default = tmp_path / "final_labels.jsonl"
+    default.write_text("", encoding="utf-8")
+    monkeypatch.setattr(report, "DEFAULT_LABELS", default)
+    seen: list[object] = []
+    monkeypatch.setattr(report, "report_command", lambda *a, **k: seen.append(k["labels"]) or 0)
+    assert cli.main(["report"]) == 0
+    assert cli.main(["report", "--milestone", "m1"]) == 0
+    other = tmp_path / "other.jsonl"
+    assert cli.main(["report", "--milestone", "grid", "--labels", str(other)]) == 0
+    assert seen == [default, None, other]
+
+
+def test_claim_figure_name_does_not_say_human() -> None:
+    assert report_grid.CLAIM_FIGURE == "grid_error_types_claims.tex"
+    assert "human" not in report_grid.CLAIM_FIGURE and "human" not in report_grid.RULE_FIGURE
