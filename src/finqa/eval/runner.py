@@ -107,7 +107,17 @@ def git_state(cwd: Path = REPO_ROOT) -> GitState:
 
 
 def check_split_allowed(split: str, git: GitState) -> None:
-    """T12: test-split runs only from a clean working tree on `main`."""
+    """T12: test-split runs only from a clean working tree on `main`.
+
+    RQ2a runs (DECISIONS 2026-12-02) need a clean tree too, so every reported number traces
+    to a commit, but may run from a feature branch: those questions are not FinanceBench, have
+    no gold answers and cannot leak test-set information, so requiring main would hold Phase 6
+    up without protecting anything.
+    """
+    if split.startswith("rq2"):
+        if git.dirty:
+            raise RunRefused(f"{split} runs need a clean working tree (DECISIONS 2026-12-02)")
+        return
     if split != "test":
         return
     if git.dirty:
@@ -117,15 +127,17 @@ def check_split_allowed(split: str, git: GitState) -> None:
 
 
 def check_model_frozen(split: str, cfg: Config, base: Path = CONFIGS_DIR / "base.yaml") -> None:
-    """Test-split runs use configs/base.yaml's frozen model settings (ROADMAP rule 5).
+    """Test-split and RQ2a runs use configs/base.yaml's frozen model settings (rule 5).
 
     The frozen-file guard only watches base.yaml, so an override file that sets `model:`
     (e.g. a dev-only comparison against another server) must never reach the test split.
+    RQ2a is held to the same rule (DECISIONS 2026-12-02): its numbers are reported beside the
+    grid's, so they have to come from the same model.
     """
-    if split != "test":
+    if split != "test" and not split.startswith("rq2"):
         return
     if cfg.model != load_config(base, base).model:
-        raise RunRefused("test-split runs must use the frozen model settings in configs/base.yaml")
+        raise RunRefused(f"{split} runs must use the frozen model settings in configs/base.yaml")
 
 
 def make_run_id(

@@ -83,7 +83,11 @@ class DiagnosticsConfig(_Section):
 
 
 class DataConfig(_Section):
-    question_split: Literal["dev", "test"]
+    # "dev"/"test" are FinanceBench splits (data/splits.json); "rq2_restatements" is the RQ2a
+    # question set (ROADMAP P6.2, data/rq2_restatements.jsonl), which has no gold answers and
+    # is never scored against FinanceBench gold. finqa.eval.questions.load_questions maps each
+    # name to its loader.
+    question_split: Literal["dev", "test", "rq2_restatements"]
 
 
 class Config(_Section):
