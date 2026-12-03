@@ -8,9 +8,9 @@ Live status of the project. **[ROADMAP.md](ROADMAP.md) says what to build; this 
 
 | | |
 |---|---|
-| **Current phase** | Phase 6 (Phase 5 complete) |
+| **Current phase** | Phase 7 (Phase 6 complete) |
 | **Next milestone** | M1: Midterm report — due *[date]* |
-| **Gates passed** | Gate 3, Gate 4, Gate 5, Gate 8 (Gates 0–2: see their rows) |
+| **Gates passed** | Gate 3, Gate 4, Gate 5, Gate 6, Gate 8 (Gates 0–2: see their rows) |
 | **Open blockers** | 1 (Gate 9: the P9.2(b) claim-label result, the P9.7 example pick, and RQ2a runs for the rq2 report) |
 | **Last updated** | 2026-12-02 by Rahul Vishnuvardhana |
 
@@ -182,9 +182,9 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 |---|---|---|---|---|---|---|
 | P6.1 | Detection | done | Mohammed Ibrahim | [#42](https://github.com/pratox1112/finqa-verify/pull/42) | 2026-12-03 | `src/finqa/rq2/restatements.py`: candidate (company, metric, period) groups from the XBRL cache, 5% relative floor plus a $0.10 per-share absolute floor, derived ratios excluded, reclassifications in scope with `conflict_kind` (DECISIONS 2026-12-01). 340 cases over 168 distinct (company, period) events across 23 companies; spot-check sheet at `runs/rq2/restatement_candidates.csv`. A $1M base floor for dollar metrics was added in the P6.2 branch after it surfaced an Amcor shell-entity tag of -34 dollars. |
 | P6.2 | Question set | done | Mohammed Ibrahim | [#42](https://github.com/pratox1112/finqa-verify/pull/42) | 2026-12-03 | `src/finqa/rq2/questions.py` -> `data/rq2_restatements.jsonl`: **39** unqualified questions, one per restatement event, at most 2 events per company ranked by absolute change, both values required to be printed in `data/chunks/` in a form of at least 3 digits (DECISIONS 2026-12-01). Both reported values and both filings recorded; neither is gold, so these are never scored against FinanceBench gold. 21 companies. PepsiCo and per-share events do not survive (stated limitations); labels live in `data/rq2_conflict_kinds.csv`. Spot-check done by AI and disclosed: **25 reclassification, 2 error_correction, 12 unclear**. |
-| P6.3 | Runs | done | Mohammed Ibrahim | [#44](https://github.com/pratox1112/finqa-verify/pull/44), rq2-results-block | 2026-12-03 | On Explorer from clean main: drafts job 12350074 (ed6bae0, 22 min), `2026-12-02_restatement_v0_ed6bae0` and `2026-12-02_restatement_v2_ed6bae0`, 39/39 drafts each, 0 failed. V2 verify rerun job 12356574 (42141c9, after the #44 fix): 39/39 verified, 0 failed, XBRL check compared 33 claims (30 passed, 3 failed). The first V2 verify (job 12350144) was discarded (V2 had no company for RQ2a questions) and archived on the cluster under `/scratch/karthikeyan.pr/finqa/archive/`. Runs are in `/scratch/karthikeyan.pr/finqa-verify/runs/` (readable by the team). |
-| P6.4 | Analysis | review | Mohammed Ibrahim | rq2-results-block | 2026-12-03 | `uv run finqa report --milestone rq2` on the P6.3 runs: `docs/RESULTS_RQ2.md`, and the same section as the `rq2-restatements` block in `docs/RESULTS.md` (Gate 6; blocks per DECISIONS 2026-11-30). Report writes now archive what they replace. |
-| G6 | **GATE 6** | review |  | rq2-results-block | 2026-12-03 | RQ2a results table in `docs/RESULTS.md` (`rq2-restatements` block), generated from the P6.3 runs. |
+| P6.3 | Runs | done | Mohammed Ibrahim | [#44](https://github.com/pratox1112/finqa-verify/pull/44), [#45](https://github.com/pratox1112/finqa-verify/pull/45) | 2026-12-03 | On Explorer from clean main: drafts job 12350074 (ed6bae0, 22 min), `2026-12-02_restatement_v0_ed6bae0` and `2026-12-02_restatement_v2_ed6bae0`, 39/39 drafts each, 0 failed. V2 verify rerun job 12356574 (42141c9, after the #44 fix): 39/39 verified, 0 failed, XBRL check compared 33 claims (30 passed, 3 failed). The first V2 verify (job 12350144) was discarded (V2 had no company for RQ2a questions) and archived on the cluster under `/scratch/karthikeyan.pr/finqa/archive/`. Runs are in `/scratch/karthikeyan.pr/finqa-verify/runs/` (readable by the team). |
+| P6.4 | Analysis | done | Mohammed Ibrahim | [#45](https://github.com/pratox1112/finqa-verify/pull/45) | 2026-12-03 | `uv run finqa report --milestone rq2` on the P6.3 runs: `docs/RESULTS_RQ2.md`, and the same section as the `rq2-restatements` block in `docs/RESULTS.md` (Gate 6; blocks per DECISIONS 2026-11-30). Report writes now archive what they replace. |
+| G6 | **GATE 6** | done |  | [#45](https://github.com/pratox1112/finqa-verify/pull/45) | 2026-12-03 | RQ2a results table in `docs/RESULTS.md` (`rq2-restatements` block), generated from the P6.3 runs. |
 
 
 ## Phase 7: RQ2b — Controlled perturbation
