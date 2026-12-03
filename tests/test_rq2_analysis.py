@@ -336,3 +336,31 @@ def test_the_report_writes_both_tables(tmp_path: Path) -> None:
     assert "reclassification" in out  # the conflict_kind breakdown
     assert "**100.0%**" in out  # one truthful claim checked, one rejected
     assert "r_v0" in out and "r_v2" in out
+
+
+def test_the_report_puts_its_section_into_results_md_as_a_block(tmp_path: Path) -> None:
+    """Gate 6: the RQ2a table is in docs/RESULTS.md, as a block other content survives."""
+    from finqa.eval import outputs
+
+    runs, docs = tmp_path / "runs", tmp_path / "docs"
+    docs.mkdir()
+    (docs / "RESULTS.md").write_text("# Results\n\nmidterm tables\n", encoding="utf-8")
+    write_run(runs, "r_v0", "restatement_v0", [draft("x", [claim(ORIGINAL)])])
+    accepted = verified(
+        [Verdict(claim_id="c1", ok=True, check="xbrl", reason="ok")], [claim(ORIGINAL)]
+    )
+    write_run(runs, "r_v2", "restatement_v2", [draft("x", [claim(ORIGINAL)])], [accepted])
+    assert report_rq2(runs, docs, [question()]) == 0
+    shared = (docs / "RESULTS.md").read_text(encoding="utf-8")
+    assert shared.startswith("# Results\n\nmidterm tables\n")
+    blocks = dict(outputs.extract_blocks(shared))
+    assert set(blocks) == {"rq2-restatements"}
+    block = blocks["rq2-restatements"]
+    assert "## RQ2a: what happens when filings disagree (P6.4, Gate 6)" in block
+    assert "### Which value the answer gives" in block and "\n## Which value" not in block
+    assert "finqa report --milestone rq2" in block and "<!-- Generated" not in block
+    assert "r_v0" in block and "r_v2" in block
+    # a second run replaces the block instead of adding another
+    assert report_rq2(runs, docs, [question()]) == 0
+    again = (docs / "RESULTS.md").read_text(encoding="utf-8")
+    assert again == shared
