@@ -170,4 +170,22 @@ Top reasons a check could not run (268 check results; not-applicable checks are 
 | R1-V1 | 0 | 3 | 0 | 0 | 14 | 0 | 10 | 27 |
 | R1-V2 | 0 | 0 | 0 | 0 | 13 | 0 | 10 | 23 |
 
-**(b) Phase 5 claim labels (AI, double-annotated, no human validation), sampled claims.** Pending: no Phase 5 final labels were given (`--labels`).
+**(b) Phase 5 claim labels (AI, double-annotated, no human validation), sampled claims.** Final Phase 5 labels (P5.6) on the sampled claims (DECISIONS 2026-11-26): every labelled claim, not only answer claims, so the unit differs from (a). Cells have different numbers of labelled claims, so compare shares, not bar lengths; the figure prints k of n labelled after each bar. Share incorrect has a bootstrap 95% CI over labelled claims. Figure: `docs/figures/grid_error_types_claims.tex`.
+
+| Cell | Labelled claims | Labelled incorrect |
+|---|---|---|
+| R0-V0 | 80 | 23/80, 28.8% [18.8–38.8] |
+| R0-V1 | 79 | 21/79, 26.6% [16.5–36.7] |
+| R0-V2 | 76 | 6/76, 7.9% [2.6–14.5] |
+| R1-V0 | 101 | 12/101, 11.9% [5.9–18.8] |
+| R1-V1 | 101 | 12/101, 11.9% [5.9–18.8] |
+| R1-V2 | 100 | 10/100, 10.0% [4.0–16.0] |
+
+| Cell | wrong_period | wrong_unit_or_scale | wrong_line_item | arithmetic | retrieval_miss | wrong_company | other | incorrect claims |
+|---|---|---|---|---|---|---|---|---|
+| R0-V0 | 0 | 10 | 1 | 2 | 9 | 0 | 1 | 23 |
+| R0-V1 | 0 | 9 | 1 | 1 | 9 | 0 | 1 | 21 |
+| R0-V2 | 0 | 1 | 1 | 2 | 1 | 0 | 1 | 6 |
+| R1-V0 | 0 | 1 | 2 | 2 | 1 | 6 | 0 | 12 |
+| R1-V1 | 0 | 1 | 2 | 2 | 1 | 6 | 0 | 12 |
+| R1-V2 | 0 | 0 | 2 | 0 | 2 | 6 | 0 | 10 |
