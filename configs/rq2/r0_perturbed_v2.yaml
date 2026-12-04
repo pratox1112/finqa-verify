@@ -1,0 +1,16 @@
+# RQ2b V2 on the r0_perturbed run's drafts (same retrieval section, so run_verify accepts them).
+# uv run python -m finqa.rq2.run verify --run <r0_perturbed run id> --config configs/rq2/r0_perturbed_v2.yaml
+# The perturbation: block repeats configs/rq2/perturbation.yaml; only factor differs.
+retrieval:
+  arm: "rag"
+  calculator: false
+verification:
+  arm: "grounded"
+data:
+  question_split: "test"
+perturbation:
+  seed: 20261130
+  per_company: 5
+  first_fiscal_year: 2015
+  min_table_digits: 3
+  factor: 1.2                   # every amount in the excerpt x 1.2
