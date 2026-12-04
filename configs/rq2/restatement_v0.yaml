@@ -1,0 +1,10 @@
+# RQ2a (ROADMAP P6.3): agent, no verification, on the restatement question set.
+# Questions come from data/rq2_restatements.jsonl and have no FinanceBench gold answer;
+# P6.4 reports which of the two reported values each answer gives, not correctness.
+retrieval:
+  arm: "agentic"
+  calculator: true
+verification:
+  arm: "none"
+data:
+  question_split: "rq2_restatements"

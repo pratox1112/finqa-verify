@@ -25,7 +25,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from finqa.config import Config
-from finqa.eval import stats, tables
+from finqa.eval import outputs, stats, tables
 from finqa.eval.report_grid import find_newest_full_test_run
 from finqa.eval.runner import RunRefused, read_jsonl
 from finqa.eval.scoring import Gold, Judge, load_gold
@@ -316,8 +316,8 @@ def report_variance(
         for label, arm in CELLS.items():
             tables.write_rows(rows[label][r], run_dir / f"scores_{arm}.jsonl")
     ref = grid_reference(runs_dir, questions, gold, ids, make_judge)
-    docs_dir.mkdir(parents=True, exist_ok=True)
-    (docs_dir / RESULTS_FILE).write_text(
+    outputs.write(
+        docs_dir / RESULTS_FILE,
         results_markdown(
             {r: found[r][0].name for r in REPEATS},
             commit,
@@ -328,7 +328,6 @@ def report_variance(
             len(ids),
             failures,
         ),
-        encoding="utf-8",
     )
     print(f"variance: {len(REPEATS)} repeats x {len(CELLS)} cells -> {docs_dir / RESULTS_FILE}")
     return 0

@@ -448,3 +448,116 @@ def test_cli_repeat():
     args = build_parser().parse_args(["draft", "--config", "c.yaml", "--repeat", "3"])
     assert args.repeat == 3
     assert build_parser().parse_args(["draft", "--config", "c.yaml"]).repeat is None
+
+
+# --- RQ2a question set (ROADMAP P6.3) -------------------------------------------------------
+
+RQ2_CONFIG = "configs/rq2/restatement_v0.yaml"
+ON_A_BRANCH = runner.GitState("b" * 40, "bbbbbbb", "restatement-detection", dirty=False)
+DIRTY_BRANCH = runner.GitState("b" * 40, "bbbbbbb", "restatement-detection", dirty=True)
+
+
+@pytest.fixture
+def rq2_questions(tmp_path: Path) -> Path:
+    """A two-question RQ2a file, in the shape finqa.rq2.questions writes."""
+    path = tmp_path / "rq2_restatements.jsonl"
+    rows = [
+        {
+            "question_id": "rq2_x_20231231_12m_revenue",
+            "company": "X",
+            "cik": "1",
+            "question": "What was X's revenue for fiscal year 2023?",
+            "question_type": "single_fact",
+            "metric": "revenue",
+            "concept": "Revenues",
+            "unit": "USD",
+            "period_start": "2023-01-01",
+            "period_end": "2023-12-31",
+            "period_label": "fiscal year 2023",
+            "doc_name": "X_2023_10K",
+            "doc_type": "10k",
+            "doc_period": 2023,
+            "original_value": 100e6,
+            "original_accession": "acc-1",
+            "original_form": "10-K",
+            "original_filed": "2024-02-01",
+            "restated_value": 140e6,
+            "restated_accession": "acc-2",
+            "restated_doc_name": "X_2024_10K",
+            "restated_form": "10-K",
+            "restated_filed": "2025-02-01",
+            "relative_change": 0.4,
+            "conflict_kind": "reclassification",
+        },
+    ]
+    rows.append({**rows[0], "question_id": "rq2_y_20231231_12m_revenue", "company": "Y"})
+    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    return path
+
+
+def test_the_rq2_split_loads_its_own_file_not_financebench(rq2_questions: Path) -> None:
+    questions = load_questions("rq2_restatements", rq2_path=rq2_questions)
+    assert [q.question_id for q in questions] == [
+        "rq2_x_20231231_12m_revenue",
+        "rq2_y_20231231_12m_revenue",
+    ]
+    assert questions[0].question == "What was X's revenue for fiscal year 2023?"
+
+
+def test_rq2_questions_carry_no_gold_evidence(rq2_questions: Path) -> None:
+    # These have no FinanceBench gold answer or evidence (DECISIONS 2026-12-01).
+    assert all(
+        q.gold_evidence == () for q in load_questions("rq2_restatements", rq2_path=rq2_questions)
+    )
+
+
+def test_a_missing_rq2_file_says_how_to_build_it(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="finqa.rq2.questions"):
+        load_questions("rq2_restatements", rq2_path=tmp_path / "absent.jsonl")
+
+
+def test_rq2_runs_are_refused_from_a_dirty_tree() -> None:
+    with pytest.raises(runner.RunRefused, match="clean working tree"):
+        runner.check_split_allowed("rq2_restatements", DIRTY_BRANCH)
+
+
+def test_rq2_runs_are_allowed_from_a_feature_branch() -> None:
+    # Unlike the test split: no gold answers, so nothing to leak (DECISIONS 2026-12-02).
+    runner.check_split_allowed("rq2_restatements", ON_A_BRANCH)
+
+
+def test_rq2_runs_must_use_the_frozen_model() -> None:
+    cfg = runner.load_config(RQ2_CONFIG)
+    runner.check_model_frozen("rq2_restatements", cfg)  # the shipped config does
+    other = cfg.model_copy(update={"model": cfg.model.model_copy(update={"id": "groq:other"})})
+    with pytest.raises(runner.RunRefused, match="frozen model settings"):
+        runner.check_model_frozen("rq2_restatements", other)
+
+
+def test_both_rq2_configs_are_the_agentic_arm_on_the_rq2_split() -> None:
+    v0 = runner.load_config(RQ2_CONFIG)
+    v2 = runner.load_config("configs/rq2/restatement_v2.yaml")
+    for cfg in (v0, v2):
+        assert cfg.retrieval.arm == "agentic" and cfg.retrieval.calculator is True
+        assert cfg.data.question_split == "rq2_restatements"
+    assert (v0.verification.arm, v2.verification.arm) == ("none", "grounded")
+
+
+def test_the_cli_offers_the_rq2_split() -> None:
+    args = build_parser().parse_args(
+        ["draft", "--config", RQ2_CONFIG, "--split", "rq2_restatements"]
+    )
+    assert args.split == "rq2_restatements"
+
+
+def test_rq2_runs_end_to_end_with_the_dummy_generator(tmp_path: Path, rq2_questions: Path) -> None:
+    runs = tmp_path / "runs"
+    questions = load_questions("rq2_restatements", rq2_path=rq2_questions)
+    cfg = runner.load_config(RQ2_CONFIG)
+    run_id = runner.make_run_id(cfg.name, ON_A_BRANCH, today=date(2026, 12, 2))
+    meta = runner.run_meta(cfg, "rq2_restatements", ON_A_BRANCH, run_id)
+    drafts = runner.run_draft(cfg, questions, dummies.generate, runs / run_id, meta)
+    assert len(drafts) == 2 and all(d.error is None for d in drafts)
+    assert json.loads((runs / run_id / "run_meta.json").read_text())["split"] == "rq2_restatements"
+    results = runner.run_verify(cfg, runs / run_id, dummies.verify)
+    assert len(results) == 2

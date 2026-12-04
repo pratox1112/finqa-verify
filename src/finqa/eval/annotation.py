@@ -43,6 +43,7 @@ Correctness comes from people labelling against gold and the filing; nothing her
 from __future__ import annotations
 
 import csv
+import io
 import json
 import random
 from collections.abc import Sequence
@@ -51,7 +52,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
-from finqa.eval import stats
+from finqa.eval import outputs, stats
 from finqa.eval.runner import RunRefused, read_jsonl
 from finqa.eval.scoring import Gold, in_gold_unit, matches_gold, rounding_decimals
 from finqa.generators.base import Question
@@ -323,12 +324,13 @@ def too_long(rows: Sequence[Row]) -> list[str]:
 
 
 def _write_csv(path: Path, columns: Sequence[str], rows: Sequence[dict[str, str]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # utf-8-sig so that Excel opens the sheets with the right characters
-    with path.open("w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(columns))
-        w.writeheader()
-        w.writerows(rows)
+    """A sheet; an existing, different one (e.g. a disagreement sheet someone filled in) is
+    archived first. utf-8-sig so that Excel opens the sheets with the right characters."""
+    buf = io.StringIO(newline="")
+    w = csv.DictWriter(buf, fieldnames=list(columns))
+    w.writeheader()
+    w.writerows(rows)
+    outputs.write(path, buf.getvalue(), encoding="utf-8-sig")
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -423,7 +425,7 @@ def collect_claim_labels(out_dir: Path) -> tuple[Path, int, int, list[str]]:
         return path, 0, 0, problems
     expected = sum(len(k["annotators"].split(";")) for k in key)
     annotations = to_annotations(labels, key)
-    path.write_text("".join(a.model_dump_json() + "\n" for a in annotations), encoding="utf-8")
+    outputs.write(path, "".join(a.model_dump_json() + "\n" for a in annotations))
     return path, len(labels), expected - len(labels), []
 
 
@@ -738,13 +740,10 @@ def claim_agreement(out_dir: Path) -> ClaimAgreement:
     if adj_path.exists() or not disagree:
         annotations, unresolved = final_labels(key, rows, adjudicated)
         final_path = out_dir / FINAL_LABELS_FILE
-        final_path.write_text(
-            "".join(a.model_dump_json() + "\n" for a in annotations), encoding="utf-8"
-        )
+        outputs.write(final_path, "".join(a.model_dump_json() + "\n" for a in annotations))
         n_final = len(annotations)
-    report.write_text(
-        agreement_markdown(key, rows, incomplete, adjudicated, unresolved, n_final),
-        encoding="utf-8",
+    outputs.write(
+        report, agreement_markdown(key, rows, incomplete, adjudicated, unresolved, n_final)
     )
     return ClaimAgreement(
         report,

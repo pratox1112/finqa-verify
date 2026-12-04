@@ -58,6 +58,7 @@ from __future__ import annotations
 import functools
 import time
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from string import Template
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -362,18 +363,38 @@ class GroundedVerifier:
         )
 
 
-def _financebench_context() -> Context:
+def _rq2_context(path: Path | None = None) -> dict[str, tuple[str, str]]:
+    """question_id -> (question text, CIK) for the RQ2a restatement questions (ROADMAP P6.2),
+    which are not FinanceBench records; each one stores its company's CIK. Empty if the
+    question file has not been built."""
+    from finqa.rq2 import questions as rq2
+
+    path = path or rq2.QUESTIONS_PATH
+    if not path.exists():
+        return {}
+    return {q.question_id: (q.question, q.cik) for q in rq2.load(path)}
+
+
+def _financebench_context(rq2_path: Path | None = None) -> Context:
     """question_id -> (question text, CIK of the question's company), from FinanceBench and the
-    company resolver (offline: companies.csv)."""
+    company resolver (offline: companies.csv), then from the RQ2a question file for questions
+    FinanceBench does not have (without it the XBRL check reports "company not known" on every
+    RQ2a claim)."""
     from finqa.ingestion import financebench
     from finqa.tools.resolver import CompanyResolver
 
     records = {r["financebench_id"]: r for r in financebench.load()}
     resolver = CompanyResolver.from_csv()
+    rq2: dict[str, tuple[str, str]] | None = None
 
     def context(question_id: str) -> tuple[str, str | None]:
+        nonlocal rq2
         r = records.get(question_id)
         if r is None:
+            if rq2 is None:
+                rq2 = _rq2_context(rq2_path)
+            if question_id in rq2:
+                return rq2[question_id]
             return "(question text not available)", None
         company = resolver.resolve(r["company"]).company
         return r["question"], company.cik if company else None

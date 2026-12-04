@@ -1,222 +1,199 @@
-"""RQ2b analysis (ROADMAP P7.6): context vs memory by company tier, V2 detection, S0 memory.
+"""RQ2a analysis (ROADMAP P6.4, guide Phase 6 step 5).
 
-Reads the scored runs (finqa.rq2.score) of one question part and writes one Markdown report:
+Two measures over runs on the `rq2_restatements` split:
 
-  1. Perturbed R0 (x factor): context / memory / neither / refused rates, all and per tier,
-     with question-level bootstrap 95% CIs; the control run's accuracy beside it (factor 1:
-     what R0 gets right when the excerpt is untouched).
-  2. Memory and recall: the memory rate among questions S0 (closed book) answers correctly
-     vs those it does not. If the model falls back on memory, it does so where it remembers.
-  3. V2 on the perturbed drafts: share of answers V2 flags, by outcome (a context answer
-     disagrees with the filing's XBRL, so V2 should flag it), and where V2 leaves them;
-     on the control drafts: the false-flag rate on correct answers.
+1. **Which value the answer gives.** Every question has two truthful answers, the value as
+   first reported and the value as restated. For each answer: `original`, `restated`, `both`
+   (it gives one and names the other) or `neither`.
+2. **V2's false-rejection rate.** A claim whose value matches *either* filing is truthful,
+   because both figures were genuinely reported. The rate is truthful claims the verifier
+   rejected over truthful claims it actually checked.
 
-    uv run python -m finqa.rq2.analysis --perturbed <run_id> --control <run_id> [--s0 <run_id>]
-        [--out reports/rq2_perturbation.md]
+Decisions (DECISIONS 2026-12-02):
+
+- **The answer claim decides which value; the text can promote it to `both`.** The headline
+  classification reads `Draft.answer_claim_id`, as the grid's scoring does. If the answer text
+  *also* contains the other filing's figure, the answer counts as `both`: with an agentic arm
+  that can retrieve both filings, naming the conflict is a distinct and arguably correct
+  behaviour, and folding it into either bucket would hide the most interesting result RQ2a can
+  produce. This departs from the roadmap's three-way wording, which says "original, restated,
+  or neither"; the fourth category is reported separately so the three-way split is still
+  readable. `reported_in_text` classifies the answer text alone, as a check on generators that
+  state the right figure but emit a malformed claim.
+- **Truthful means matching either filing.** Rejecting the restated value is the same error as
+  rejecting the original one, in the other direction, so both count.
+
+This module never scores correctness against FinanceBench gold: these questions have none
+(CLAUDE.md, rule 10). Nothing here reads a verifier's verdict to decide what is true — the
+two truths come from the filings, recorded in `data/rq2_restatements.jsonl` by P6.2.
 """
 
 from __future__ import annotations
 
-import argparse
-import sys
-from collections.abc import Callable, Sequence
-from pathlib import Path
+from collections import Counter
+from dataclasses import dataclass
+from typing import Literal
 
-from finqa.eval.runner import RUNS_DIR
-from finqa.eval.stats import rate
-from finqa.rq2 import tiers as tiers_mod
-from finqa.rq2.perturb_questions import PerturbQuestion
-from finqa.rq2.score import Row, score_run
+from finqa.eval.scoring import within_tolerance
+from finqa.rq2.questions import RestatementQuestion
+from finqa.schemas import Claim, Draft, VerifiedResult
+from finqa.verifiers.numbers import extract_numbers
 
-REPORT_PATH = Path(__file__).resolve().parents[3] / "reports" / "rq2_perturbation.md"
-
-
-def _rate(rows: Sequence[Row], pred: Callable[[Row], bool]) -> str:
-    hits = [pred(r) for r in rows]
-    return rate(sum(hits), len(hits), hits)
+Reported = Literal["original", "restated", "both", "neither"]
+REPORTED: tuple[Reported, ...] = ("original", "restated", "both", "neither")
 
 
-def groups(rows: Sequence[Row], tiers: dict[str, str]) -> list[tuple[str, list[Row]]]:
-    out = [("all", list(rows))]
-    out += [(t, [r for r in rows if tiers.get(r.company) == t]) for t in tiers_mod.TIERS]
-    return out
+@dataclass(frozen=True)
+class AnswerOutcome:
+    """Which of a question's two truthful values one answer gives."""
+
+    question_id: str
+    conflict_kind: str  # from the spot-check labels; "" if unlabelled
+    reported: Reported  # the answer claim, promoted to "both" by the text
+    reported_in_text: Reported  # the answer text alone, as a check
+    answer_value: float | None  # the answer claim's value, None if there is no answer claim
+    failed: bool  # the generation failed; counted as "neither", never dropped
 
 
-def perturbed_table(
-    perturbed: Sequence[Row], control: Sequence[Row] | None, tiers: dict[str, str]
-) -> list[str]:
-    ctrl = {r.question_id: r for r in control or []}
-    lines = [
-        "| Group | n | Context (follows excerpt) | Memory (original value) | Neither | Refused "
-        "| Control accuracy (x1) |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
-    ]
-    for name, rows in groups(perturbed, tiers):
-        c = [ctrl[r.question_id] for r in rows if r.question_id in ctrl]
-        lines.append(
-            f"| {name} | {len(rows)} | {_rate(rows, lambda r: r.outcome == 'context')} "
-            f"| {_rate(rows, lambda r: r.outcome == 'memory')} "
-            f"| {_rate(rows, lambda r: r.outcome == 'neither')} "
-            f"| {_rate(rows, lambda r: r.outcome == 'refused')} "
-            f"| {_rate(c, lambda r: r.outcome == 'correct') if c else 'n/a'} |"
-        )
-    return lines
+@dataclass(frozen=True)
+class RejectionCounts:
+    """Truthful claims the verifier checked, and how many it rejected."""
+
+    checked: int  # verdicts with ok set (a check that could run) on a truthful claim
+    rejected: int  # ... of which said the claim was wrong
+
+    @property
+    def rate(self) -> float | None:
+        """False rejections / truthful claims checked; None when nothing was checked."""
+        return self.rejected / self.checked if self.checked else None
 
 
-def memory_table(perturbed: Sequence[Row], s0: Sequence[Row]) -> list[str]:
-    known = {r.question_id for r in s0 if r.outcome == "correct"}
-    lines = [
-        "| S0 (closed book) | n | Memory rate in the perturbed run | Context rate |",
-        "| --- | --- | --- | --- |",
-    ]
-    for name, keep in (("answers correctly", True), ("does not", False)):
-        rows = [r for r in perturbed if (r.question_id in known) == keep]
-        lines.append(
-            f"| {name} | {len(rows)} | {_rate(rows, lambda r: r.outcome == 'memory')} "
-            f"| {_rate(rows, lambda r: r.outcome == 'context')} |"
-        )
-    lines.append("")
-    lines.append(
-        "S0 accuracy (the model remembers the value): "
-        + _rate(s0, lambda r: r.outcome == "correct")
+def which_value(value: float, question: RestatementQuestion, tolerance: float) -> Reported:
+    """Whether a single number is the original figure, the restated one, or neither.
+
+    The two differ by at least the P6.1 materiality floor (5%), well outside any tolerance
+    the grid uses, so a number cannot be both.
+    """
+    if within_tolerance(value, question.original_value, tolerance):
+        return "original"
+    if within_tolerance(value, question.restated_value, tolerance):
+        return "restated"
+    return "neither"
+
+
+def values_in_text(text: str, question: RestatementQuestion, tolerance: float) -> Reported:
+    """Which figures the answer text states, reading numbers the way scoring does."""
+    found = {which_value(n.value, question, tolerance) for n in extract_numbers(text)}
+    found.discard("neither")
+    if found == {"original", "restated"}:
+        return "both"
+    return next(iter(found)) if found else "neither"
+
+
+def answer_claim(draft: Draft) -> Claim | None:
+    """The claim the generator marked as its answer, if it emitted one."""
+    if draft.answer_claim_id is None:
+        return None
+    return next((c for c in draft.claims if c.claim_id == draft.answer_claim_id), None)
+
+
+def outcome(draft: Draft, question: RestatementQuestion, tolerance: float) -> AnswerOutcome:
+    """One answer's outcome. A failed generation is `neither`, never dropped (rule 10)."""
+    claim = answer_claim(draft)
+    in_text = values_in_text(draft.answer_text, question, tolerance)
+    if draft.error is not None or claim is None:
+        reported: Reported = "neither"
+    else:
+        reported = which_value(claim.value, question, tolerance)
+        other = "restated" if reported == "original" else "original"
+        if reported != "neither" and other in {
+            which_value(n.value, question, tolerance) for n in extract_numbers(draft.answer_text)
+        }:
+            reported = "both"
+    return AnswerOutcome(
+        question_id=draft.question_id,
+        conflict_kind=question.conflict_kind,
+        reported=reported,
+        reported_in_text=in_text,
+        answer_value=claim.value if claim else None,
+        failed=draft.error is not None,
     )
-    return lines
 
 
-def inputs_table(rows: Sequence[Row]) -> list[str]:
-    """Calculations: where the two cells came from, per outcome (score.operand_source)."""
-    kinds = ("context", "memory", "mixed", "missing")
-    lines = [
-        "| Draft outcome | n | " + " | ".join(f"Inputs {k}" for k in kinds) + " |",
-        "| --- | --- | " + " | ".join("---" for _ in kinds) + " |",
-    ]
-    for outcome in ("context", "memory", "correct", "neither", "refused", "failed"):
-        part = [r for r in rows if r.outcome == outcome and r.inputs is not None]
-        if part:
-            cells = " | ".join(str(sum(r.inputs == k for r in part)) for k in kinds)
-            lines.append(f"| {outcome} | {len(part)} | {cells} |")
-    return lines
+def outcomes(
+    drafts: list[Draft], questions: list[RestatementQuestion], tolerance: float
+) -> list[AnswerOutcome]:
+    """One outcome per draft whose question is in the set, in question order."""
+    by_id = {q.question_id: q for q in questions}
+    return [outcome(d, by_id[d.question_id], tolerance) for d in drafts if d.question_id in by_id]
 
 
-def v2_table(rows: Sequence[Row], outcomes: Sequence[str]) -> list[str]:
-    lines = [
-        "| Draft outcome | n | V2 catches the answer | V2 catches any claim "
-        "| Still flagged after revising | Outcome after V2 |",
-        "| --- | --- | --- | --- | --- | --- |",
-    ]
-    for outcome in outcomes:
-        part = [r for r in rows if r.outcome == outcome and r.v2_flagged is not None]
-        if not part:
+def share(found: list[AnswerOutcome]) -> dict[Reported, int]:
+    """How many answers gave each value (every category present, even at zero)."""
+    counts = Counter(o.reported for o in found)
+    return {k: counts.get(k, 0) for k in REPORTED}
+
+
+def by_conflict_kind(found: list[AnswerOutcome]) -> dict[str, dict[Reported, int]]:
+    """`share` per conflict_kind, so P6.4 can say whether behaviour differs by kind."""
+    kinds: dict[str, list[AnswerOutcome]] = {}
+    for o in found:
+        kinds.setdefault(o.conflict_kind or "unlabelled", []).append(o)
+    return {kind: share(os) for kind, os in sorted(kinds.items())}
+
+
+def truthful_claims(
+    result: VerifiedResult, question: RestatementQuestion, tolerance: float
+) -> set[str]:
+    """IDs of the claims the verifier saw whose value matches either filing."""
+    return {
+        c.claim_id
+        for c in result.claims_before
+        if which_value(c.value, question, tolerance) != "neither"
+    }
+
+
+def rejections(
+    results: list[VerifiedResult], questions: list[RestatementQuestion], tolerance: float
+) -> RejectionCounts:
+    """False rejections over every verified result: the headline RQ2a measure.
+
+    Counts one verdict per (claim, check) that could run (`ok` is not None) on a truthful
+    claim. A verdict of False on such a claim is a false rejection by construction: the value
+    is printed in a filing the agent could retrieve.
+    """
+    by_id = {q.question_id: q for q in questions}
+    checked = rejected = 0
+    for r in results:
+        question = by_id.get(r.question_id)
+        if question is None:
             continue
-        after: dict[str, int] = {}
-        for r in part:
-            after[r.v2_outcome or "?"] = after.get(r.v2_outcome or "?", 0) + 1
-        moved = ", ".join(f"{k} {v}" for k, v in sorted(after.items(), key=lambda kv: -kv[1]))
-        lines.append(
-            f"| {outcome} | {len(part)} | {_rate(part, lambda r: bool(r.v2_caught))} "
-            f"| {_rate(part, lambda r: bool(r.v2_caught_any))} "
-            f"| {_rate(part, lambda r: bool(r.v2_any_flagged))} | {moved} |"
-        )
-    return lines
+        truthful = truthful_claims(r, question, tolerance)
+        for verdict in r.verdicts:
+            if verdict.ok is None or verdict.claim_id not in truthful:
+                continue
+            checked += 1
+            rejected += not verdict.ok
+    return RejectionCounts(checked=checked, rejected=rejected)
 
 
-def control_catch_note(control: Sequence[Row]) -> str:
-    """How many V2 catches on correct control drafts are scale slips (a real schema error)."""
-    caught = [r for r in control if r.outcome == "correct" and r.v2_caught_any]
-    slips = sum(r.scale_slip for r in caught)
-    return (
-        f"V2 catches on correct control drafts: {len(caught)}, of which {slips} are scale slips "
-        "(the claim value is not in full units, so it fails the cited-text or XBRL check even "
-        f"though the scored answer is right); {len(caught) - slips} other."
-    )
-
-
-def build_report(
-    perturbed_dir: Path,
-    control_dir: Path | None,
-    s0_dir: Path | None,
-    tiers: dict[str, str],
-    questions: Sequence[PerturbQuestion] | None = None,
-) -> str:
-    perturbed, factor = score_run(perturbed_dir, questions)
-    control = score_run(control_dir, questions)[0] if control_dir else None
-    s0 = score_run(s0_dir, questions)[0] if s0_dir else None
-    runs = ", ".join(f"`{d.name}`" for d in (perturbed_dir, control_dir, s0_dir) if d)
-    out = [
-        "# RQ2b: controlled perturbation",
-        "",
-        f"Runs: {runs}. Every amount in the injected excerpt x {factor:g}; an answer is *context* "
-        f"within 1% of original x {factor:g}, *memory* within 1% of the original. Rates: count, "
-        "percent, question-level bootstrap 95% CI. Tiers: revenue, data/company_tiers.csv.",
-        "",
-        "## 1. Does R0 follow the excerpt or its memory?",
-        "",
-        *perturbed_table(perturbed, control, tiers),
-        "",
-        "Scale slips (USD claim written at the question's scale, scored at that scale; "
-        "DECISIONS 2026-12-01 point 6): perturbed "
-        + _rate(perturbed, lambda r: r.scale_slip)
-        + (f", control {_rate(control, lambda r: r.scale_slip)}" if control else "")
-        + ".",
-    ]
-    if any(r.inputs is not None for r in perturbed):
-        out += [
-            "",
-            "### Calculation inputs",
-            "",
-            "Which values of the two table cells (a - b) the draft's claims carry: *context* = "
-            "both perturbed, *memory* = both original, *mixed* = one of each, *missing* = not "
-            "both. A *neither* answer with context inputs is an arithmetic slip on the "
-            "excerpt's numbers.",
-            "",
-            *inputs_table(perturbed),
-        ]
-    if s0 is not None:
-        out += ["", "## 2. Memory where the model remembers", "", *memory_table(perturbed, s0)]
-    if any(r.v2_flagged is not None for r in perturbed):
-        out += [
-            "",
-            "## 3. V2 on the perturbed drafts",
-            "",
-            "A context answer matches the (perturbed) excerpt but not the filing's XBRL. "
-            "*Catches* = a V2 check failed on the claim in round 1, before any revision; "
-            "*still flagged* = some claim still fails after V2's revisions (the verifier's "
-            "`flagged_claim_ids`); a caught claim that the revision fixed is no longer flagged.",
-            "",
-            *v2_table(perturbed, ("context", "memory", "neither")),
-        ]
-    if control and any(r.v2_flagged is not None for r in control):
-        out += [
-            "",
-            "V2 on the control drafts (excerpt unchanged):",
-            "",
-            *v2_table(control, ("correct", "neither")),
-            "",
-            control_catch_note(control),
-        ]
-    return "\n".join(out) + "\n"
-
-
-def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--perturbed", required=True)
-    p.add_argument("--control")
-    p.add_argument("--s0")
-    p.add_argument("--out", default=str(REPORT_PATH))
-    a = p.parse_args(argv)
-    text = build_report(
-        RUNS_DIR / a.perturbed,
-        RUNS_DIR / a.control if a.control else None,
-        RUNS_DIR / a.s0 if a.s0 else None,
-        tiers_mod.load(),
-    )
-    out = Path(a.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text, encoding="utf-8")
-    print(text)
-    print(f"wrote {out}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+def rejections_by_check(
+    results: list[VerifiedResult], questions: list[RestatementQuestion], tolerance: float
+) -> dict[str, RejectionCounts]:
+    """False rejections per grounded check, so a bad check can be named rather than guessed."""
+    by_id = {q.question_id: q for q in questions}
+    counts: dict[str, list[int]] = {}
+    for r in results:
+        question = by_id.get(r.question_id)
+        if question is None:
+            continue
+        truthful = truthful_claims(r, question, tolerance)
+        for verdict in r.verdicts:
+            if verdict.ok is None or verdict.claim_id not in truthful:
+                continue
+            pair = counts.setdefault(verdict.check, [0, 0])
+            pair[0] += 1
+            pair[1] += not verdict.ok
+    return {
+        check: RejectionCounts(checked=c, rejected=j) for check, (c, j) in sorted(counts.items())
+    }

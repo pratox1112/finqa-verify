@@ -272,7 +272,7 @@ def _run(tmp: Path, name: str, factor: float, arm: str, values: dict[str, float 
 
 
 def test_analysis_report_has_tier_rows_memory_split_and_v2(tmp_path: Path) -> None:
-    from finqa.rq2.analysis import build_report
+    from finqa.rq2.perturb_analysis import build_report
 
     qs = [_q("pq-0001"), _q("pq-0002")]
     qs[1].company = "Walmart"
