@@ -1,0 +1,16 @@
+# RQ2b control (ROADMAP P7.3; DECISIONS 2026-11-30): R0 on the injected evidence, unperturbed.
+# uv run python -m finqa.rq2.run draft --config configs/rq2/r0_original.yaml
+# The perturbation: block repeats configs/rq2/perturbation.yaml; only factor differs.
+retrieval:
+  arm: "rag"
+  calculator: false
+verification:
+  arm: "none"
+data:
+  question_split: "test"
+perturbation:
+  seed: 20261130
+  per_company: 5
+  first_fiscal_year: 2015
+  min_table_digits: 3
+  factor: 1.0                   # control: the original excerpts

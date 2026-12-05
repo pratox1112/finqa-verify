@@ -90,6 +90,17 @@ class DataConfig(_Section):
     question_split: Literal["dev", "test", "rq2_restatements"]
 
 
+class PerturbationConfig(_Section):
+    """RQ2b controlled perturbation (ROADMAP Phase 7): question set and perturbation factor.
+    Only configs/rq2/ sets it; every other config leaves it out (None)."""
+
+    seed: int  # sampling of the generated lookup questions
+    per_company: int = Field(gt=0)  # generated questions per company
+    first_fiscal_year: int  # earliest fiscal year a generated question may ask about
+    min_table_digits: int = Field(gt=0)  # table cell needs this many digits (no tiny values)
+    factor: float = Field(gt=0)  # every number in the injected excerpt is multiplied by it
+
+
 class Config(_Section):
     name: str  # config file stem, used in run IDs (ROADMAP T13)
     model: ModelConfig
@@ -100,6 +111,7 @@ class Config(_Section):
     chunking: ChunkingConfig
     diagnostics: DiagnosticsConfig
     data: DataConfig
+    perturbation: PerturbationConfig | None = None
 
 
 class Secrets(BaseSettings):
