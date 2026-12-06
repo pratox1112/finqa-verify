@@ -1,0 +1,14 @@
+# Look of the Streamlit demo (app/streamlit_app.py). No secrets here: those live in .env.
+[theme]
+base = "light"
+primaryColor = "#2348C9"
+backgroundColor = "#F6F7FB"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#18202F"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
