@@ -8,11 +8,11 @@ Live status of the project. **[ROADMAP.md](ROADMAP.md) says what to build; this 
 
 | | |
 |---|---|
-| **Current phase** | Phase 10 (Phases 3–9 complete) |
+| **Current phase** | Phase 11 (Phases 3–10 complete) |
 | **Next milestone** | M1: Midterm report — due *[date]* |
-| **Gates passed** | Gate 3, Gate 4, Gate 5, Gate 6, Gate 7, Gate 8, Gate 9 (Gates 0–2: see their rows) |
+| **Gates passed** | Gate 3, Gate 4, Gate 5, Gate 6, Gate 7, Gate 8, Gate 9, Gate 10 (Gates 0–2: see their rows) |
 | **Open blockers** | 0 |
-| **Last updated** | 2026-12-05 by Dheepak Karan Elumalai Santhakumari |
+| **Last updated** | 2026-12-06 by Pratosh Karthikeyan |
 
 ---
 
@@ -227,7 +227,7 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 |---|---|---|---|---|---|---|
 | P10.1 | MCP market-data server | done | Pratosh Karthikeyan | [#51](https://github.com/pratox1112/finqa-verify/pull/51) | 2026-12-05 | `src/finqa/tools/mcp_market.py`: `get_price`, `get_financials` via yfinance, every call logged with a UTC timestamp (`runs/mcp_market/calls.jsonl`) and every result stamped `retrieved_at`; run with `uv run python -m finqa.tools.mcp_market`. Tests check it is in no config and imported by no experiment code. New deps: yfinance, mcp |
 | P10.2 | Streamlit app | done | Pratosh Karthikeyan | [#52](https://github.com/pratox1112/finqa-verify/pull/52) | 2026-12-05 | `uv run streamlit run app/streamlit_app.py`: opens on "Ask a question" (live R1+V2); "Explore saved answers" replays from `app/demo_bundle.json` (`finqa.demo.bundle`; dev R1+V2 run, 20 questions, and RQ2a V2 run, 39; no test split), per-number badges from V2's last round, EDGAR links on citations, filing tables rendered as tables with the cited numbers highlighted, live-data toggle through the MCP market-data tool, live mode (R1+V2) when VLLM_BASE_URL and the index exist (DECISIONS 2026-12-05). RQ2b perturbation presets wait for the Brev runs. New dep: streamlit |
-| G10 | **GATE 10** | todo | | | | |
+| G10 | **GATE 10** | done | Pratosh Karthikeyan | [#53](https://github.com/pratox1112/finqa-verify/pull/53) | 2026-12-06 | Fresh `git clone` of main after #52 into a new folder, then `uv run streamlit run app/streamlit_app.py`: the app opens and "Explore saved answers" shows the committed answers with badges and rendered filing tables, with no GPU, index, runs or `.env`. Live mode stays optional (DECISIONS 2026-12-05) |
 
 
 ## Phase 11: Report and reproducibility
@@ -362,3 +362,4 @@ One line per merged PR or completed session, newest at the bottom: `YYYY-MM-DD �
 - 2026-12-04 · Dheepak Karan Elumalai Santhakumari · P7.3, P7.6, G7 · FinanceBench part of RQ2b (14 test questions) run on a Brev A100 from clean main at 9d1ced8: context 13/14, memory 0, S0 1/14, V2 catches the answer 7/13 (any claim 11/13); rows added to the RESULTS.md block; Gate 7 closed · https://github.com/pratox1112/finqa-verify/pull/50
 - 2026-12-05 · Pratosh Karthikeyan · P10.1 · market-data MCP server (demo only) with timestamped call log, 15 unit tests and 1 live integration test; yfinance and mcp added · https://github.com/pratox1112/finqa-verify/pull/51
 - 2026-12-05 · Pratosh Karthikeyan · P10.2 · Streamlit demo: saved examples from a committed bundle (59 real answers), badges, EDGAR citations, market-data toggle, optional live R1+V2 mode; 22 tests incl. a headless app run; streamlit added · https://github.com/pratox1112/finqa-verify/pull/52
+- 2026-12-06 · Pratosh Karthikeyan · G10 · demo started from a fresh clone of main (after #52) with `uv run streamlit run app/streamlit_app.py`; saved answers, badges and tables shown; Gate 10 closed, Phase 10 complete · https://github.com/pratox1112/finqa-verify/pull/53
