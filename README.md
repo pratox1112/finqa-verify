@@ -1,15 +1,70 @@
-# finqa-verify
+# When Does Verification Help?
+
+### Agentic retrieval vs grounded verification for numerical question answering over SEC filings
 
 [![CI](https://github.com/pratox1112/finqa-verify/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pratox1112/finqa-verify/actions/workflows/ci.yml)
 
-**When Does Verification Help? Disentangling Agentic Retrieval and Grounded Verification in Numerical Financial QA**
+**Model and serving**
+![Qwen3.8-27B](https://img.shields.io/badge/model-Qwen3.8--27B-6F42C1)
+![vLLM](https://img.shields.io/badge/serving-vLLM%200.32-30A2FF)
+![Groq](https://img.shields.io/badge/pilot-Groq-F55036)
+![Slurm](https://img.shields.io/badge/cluster-Slurm%20%C2%B7%20A100-4B8BBE)
 
-Research code that asks two questions about numerical question answering over SEC filings, using FinanceBench and one model (Qwen3.8-27B):
+**Agents and verification**
+![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?logo=langchain&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?logo=langgraph&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white)
+![Langfuse](https://img.shields.io/badge/tracing-Langfuse-0A0A0A)
+![asteval](https://img.shields.io/badge/calculator-asteval-555555)
 
-- **RQ1:** do agentic retrieval and grounded verification fix the *same* numerical errors? A 2 × 3 grid crosses retrieval (R0 single-shot RAG, R1 agent) with verification (V0 none, V1 self-check, V2 grounded), next to a 2 × 2 that separates the agent from its calculator.
-- **RQ2:** what happens when sources conflict? RQ2a uses real restatements (two truthful filings, different values); RQ2b scales the numbers in the evidence the model sees and asks whether it follows the excerpt or its memory.
+**Retrieval and data**
+![ChromaDB](https://img.shields.io/badge/vector%20store-ChromaDB-FF6446)
+![BGE](https://img.shields.io/badge/embeddings-bge--base--en--v1.5-FFD21E?logo=huggingface&logoColor=black)
+![FinanceBench](https://img.shields.io/badge/benchmark-FinanceBench-2E7D32)
+![SEC EDGAR](https://img.shields.io/badge/filings-SEC%20EDGAR%20%2B%20XBRL-003366)
+![edgartools](https://img.shields.io/badge/edgartools-003366)
+
+**Demo**
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-server-000000)
+![yfinance](https://img.shields.io/badge/market%20data-yfinance-720E9E)
+
+**Engineering**
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![uv](https://img.shields.io/badge/uv-DE5FE9?logo=uv&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white)
+![Ruff](https://img.shields.io/badge/Ruff-D7FF64?logo=ruff&logoColor=black)
+![mypy](https://img.shields.io/badge/mypy-checked-2A6DB2)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
+
+This is research code for numerical question answering over SEC filings. It uses the FinanceBench benchmark and one model, Qwen3.8-27B. It asks two questions:
+
+- **RQ1:** do agentic retrieval and grounded verification fix the *same* numerical errors? A 2 × 3 grid crosses retrieval (R0 single-shot RAG, R1 agent) with verification (V0 none, V1 self-check, V2 grounded). A separate 2 × 2 separates the agent from its calculator.
+- **RQ2:** what happens when sources conflict? RQ2a uses real restatements: two truthful filings that report different values. RQ2b scales the numbers in the evidence the model sees, to test whether it follows the excerpt or its memory.
 
 Correctness is always scored against FinanceBench gold answers. The verifiers and XBRL never decide whether an answer is right.
+
+## Results at a glance
+
+**Agentic retrieval does most of the work.** Grounded verification adds a large, significant gain to single-shot RAG. On top of the agent its gain is small and not significant. Self-checking adds almost nothing.
+
+All RQ1 numbers come from the 107 FinanceBench test questions, scored strictly against gold answers. Brackets are bootstrap 95% CIs.
+
+| Question | Finding | Numbers | Source |
+|---|---|---|---|
+| Agent vs single-shot RAG | The agent more than doubles accuracy | R0 30.8% [22.4–40.2] → R1 71.0% [62.6–79.4]; +40.2 pp, Holm p < 0.001 | [RESULTS_GRID.md](docs/RESULTS_GRID.md) |
+| Grounded verification (V2) on RAG | Large, significant gain; nothing broken | R0 30.8% → 44.9%; +14.0 pp; 15 answers fixed, 0 broken; Holm p = 0.0004 | [RESULTS_GRID.md](docs/RESULTS_GRID.md) |
+| Grounded verification (V2) on the agent | Small gain, not significant | R1 71.0% → 74.8%; +3.7 pp; 4 fixed, 0 broken; Holm p = 0.50 | [RESULTS_GRID.md](docs/RESULTS_GRID.md) |
+| Self-check (V1) | Almost no effect | R0 +0.9 pp (1 fixed); R1 +0.0 pp | [RESULTS_GRID.md](docs/RESULTS_GRID.md) |
+| Do they fix the same errors? | Largely yes: the agent with V2 gets right every question RAG with V2 does | R1-V2 correct on all 48 R0-V2 correct answers, plus 32 more; 0 the other way | [RESULTS_GRID.md](docs/RESULTS_GRID.md) |
+| Calculator tool | Small effect, not significant | RAG +1.9 pp (p = 0.69); agent +4.7 pp (p = 0.36) | [RESULTS_P3.md](docs/RESULTS_P3.md) |
+| Closed book (no retrieval) | The model rarely knows the answers from memory | S0 16.8% [10.3–24.3] | [RESULTS.md](docs/RESULTS.md) |
+| Run-to-run stability | Three reruns without the cache give identical scores | R1-V0 70.0%, R1-V2 75.0% on the 40-question subset; SD 0.0 pp | [RESULTS_VARIANCE.md](docs/RESULTS_VARIANCE.md) |
+| **RQ2a:** two filings disagree | The agent gives the original figure, never the restatement; V2 doesn't change that and rejects no true claim | 36/39 original, 0 restated, 3 neither (V0 and V2 alike); V2 false rejections 0/58 | [RESULTS_RQ2.md](docs/RESULTS_RQ2.md) |
+| **RQ2b:** evidence changed ×1.2 | The model follows the excerpt, never its memory | Follows the excerpt: lookups 93.5%, calculations 95.1%, FinanceBench 13/14. Answers from memory: 0 in every part | [RESULTS.md](docs/RESULTS.md#rq2b-controlled-perturbation-p76-gate-7) |
+| **RQ2b:** does V2 catch it? | Usually catches the change, but often can't fix it | Catches the answer: lookups 97.2%, FinanceBench 7/13. Calculations: 0/97 on the answer, 97/97 on an input. Restores the filing value: 65/145 lookups, 40/97 calculations | [RESULTS.md](docs/RESULTS.md#rq2b-controlled-perturbation-p76-gate-7) |
+
+Caveats are listed in each results file. The claim-level error types rest on AI labels with no human validation. The RQ2b FinanceBench part has only 14 questions. Every result comes from a single model.
 
 ## Contents
 
