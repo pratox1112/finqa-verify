@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Worked example: from question to verified answer</title>
+<!--
+  The worked example in the presentation (index.html): one real saved answer from the dev split,
+  Boeing FY2018 net PP&E (financebench_id_10285, run 2026-11-22_r1_v0_cb06742, verified with V2).
+  The tool calls, check results and numbers are copied from that run's agent trace and
+  verified_grounded.jsonl. render(t) draws the frame at t seconds (0 to 60).
+-->
+<style>
+  :root {
+    --blue: #2348C9; --blue-soft: #E8EDFD; --ink: #18202F; --muted: #5B6478; --line: #DDE2EE;
+    --bg: #F6F7FB; --card: #FFFFFF; --green: #1E8E5A; --green-soft: #E3F5EC; --red: #C8372D;
+    --red-soft: #FBE7E5; --amber: #B7791F; --amber-soft: #FDF3DC; --violet: #6F42C1; --violet-soft: #EFE8FB;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg);
+    font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  .mono { font-family: "Cascadia Mono", Consolas, monospace; }
+
+  /* Top pipeline bar */
+  #bar { position: absolute; top: 34px; left: 80px; right: 80px; height: 104px; display: flex; gap: 14px; }
+  .stage { flex: 1; border-radius: 16px; background: var(--card); border: 2px solid var(--line);
+    padding: 14px 18px; display: flex; align-items: center; gap: 14px; transition: none; }
+  .stage .n { width: 40px; height: 40px; border-radius: 50%; background: var(--line); color: var(--muted);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; flex: none; }
+  .stage .t { font-size: 21px; font-weight: 650; line-height: 1.15; }
+  .stage .s { font-size: 15px; color: var(--muted); margin-top: 3px; }
+  .stage.on { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 8px 24px rgba(35,72,201,.18); }
+  .stage.on .n { background: var(--blue); color: #fff; }
+  .stage.done .n { background: var(--green); color: #fff; }
+  #progress { position: absolute; left: 0; bottom: 0; height: 8px; background: var(--blue); }
+
+  .scene { position: absolute; top: 170px; left: 80px; right: 80px; bottom: 40px; visibility: hidden;
+    display: flex; flex-direction: column; justify-content: center; }
+  h1 { font-size: 46px; font-weight: 750; letter-spacing: -0.5px; }
+  h2 { font-size: 40px; font-weight: 720; letter-spacing: -0.3px; margin-bottom: 8px; }
+  .lead { font-size: 25px; color: var(--muted); margin-bottom: 30px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px 32px;
+    box-shadow: 0 10px 30px rgba(24,32,47,.06); }
+  .row { display: flex; gap: 28px; }
+  .col { flex: 1; }
+  .label { font-size: 17px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); font-weight: 650; margin-bottom: 10px; }
+  .note { font-size: 21px; color: var(--muted); line-height: 1.45; }
+  .note b { color: var(--ink); }
+  .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 18px; font-weight: 600;
+    background: var(--blue-soft); color: var(--blue); margin: 4px 6px 4px 0; }
+  .code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 21px; background: #101827; color: #E6EBF5;
+    border-radius: 14px; padding: 20px 24px; line-height: 1.55; white-space: pre; }
+  .code .k { color: #8FB3FF; } .code .s { color: #A8E6B8; } .code .c { color: #7D8799; } .code .n { color: #FFC879; }
+
+  /* Title */
+  #title { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; top: 0; bottom: 0; }
+  #title .kicker { font-size: 24px; letter-spacing: 3px; text-transform: uppercase; color: var(--blue); font-weight: 700; margin-bottom: 22px; }
+  #title h1 { font-size: 84px; line-height: 1.05; }
+  #title .sub { font-size: 32px; color: var(--muted); margin-top: 26px; }
+
+  /* Streamlit mock */
+  .app { background: #fff; border-radius: 20px; border: 1px solid var(--line); overflow: hidden; box-shadow: 0 16px 40px rgba(24,32,47,.08); }
+  .app .top { height: 54px; background: #F0F2F8; display: flex; align-items: center; padding: 0 22px; gap: 10px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #D5DAE6; }
+  .app .url { margin-left: 18px; font-size: 17px; color: var(--muted); }
+  .app .body { padding: 30px 38px; }
+  .tabs { display: flex; gap: 30px; border-bottom: 2px solid var(--line); margin-bottom: 26px; font-size: 21px; color: var(--muted); }
+  .tabs div { padding-bottom: 12px; }
+  .tabs .act { color: var(--blue); border-bottom: 3px solid var(--blue); margin-bottom: -2px; font-weight: 650; }
+  .field { border: 2px solid var(--line); border-radius: 12px; padding: 14px 18px; font-size: 23px; min-height: 58px; margin-bottom: 18px; }
+  .field.big { min-height: 104px; line-height: 1.4; }
+  .caret { display: inline-block; width: 2px; height: 26px; background: var(--blue); vertical-align: middle; margin-left: 2px; }
+  .btn { display: inline-block; background: var(--blue); color: #fff; border-radius: 12px; padding: 14px 30px; font-size: 22px; font-weight: 650; }
+
+  /* Agent graph */
+  .graph { display: flex; align-items: center; gap: 18px; margin: 10px 0 26px; }
+  .node { border-radius: 14px; padding: 16px 22px; font-size: 22px; font-weight: 650; background: var(--card); border: 2px solid var(--line); }
+  .node.hl { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+  .arrow { font-size: 30px; color: var(--muted); }
+
+  /* Tools */
+  .tool { display: flex; gap: 22px; align-items: center; margin-bottom: 20px; }
+  .tool .call { flex: 1.25; }
+  .tool .res { flex: 1; }
+  .ghost { opacity: .45; }
+  table.sec { border-collapse: collapse; width: 100%; font-size: 19px; }
+  table.sec td { padding: 6px 12px; border-bottom: 1px solid var(--line); }
+  table.sec td.v { text-align: right; font-family: "Cascadia Mono", Consolas, monospace; }
+  table.sec tr.hit td { background: #FFF6D6; font-weight: 700; }
+  table.sec tr.head td { color: var(--muted); font-weight: 650; }
+
+  /* Checks */
+  .check { display: flex; align-items: center; gap: 18px; padding: 14px 18px; border-radius: 14px; margin-bottom: 12px; font-size: 21px; border: 1px solid var(--line); background: #fff; }
+  .mark { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px; flex: none; }
+  .ok .mark { background: var(--green-soft); color: var(--green); }
+  .bad .mark { background: var(--red-soft); color: var(--red); }
+  .na .mark { background: #EEF0F5; color: var(--muted); }
+  .check .name { width: 150px; font-weight: 700; flex: none; }
+  .check .why { color: var(--muted); }
+  .bad { border-color: #F1C2BE; }
+  .round { font-size: 18px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin: 4px 0 10px; }
+
+  .badge { display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: 19px; font-weight: 700; }
+  .badge.revised { background: var(--amber-soft); color: var(--amber); }
+  .badge.verified { background: var(--green-soft); color: var(--green); }
+  .badge.unver { background: var(--red-soft); color: var(--red); }
+  .chip { display: inline-block; padding: 5px 12px; border-radius: 8px; font-size: 17px; font-weight: 650; margin-right: 8px; }
+  .chip.ok { background: var(--green-soft); color: var(--green); }
+
+  .bignum { font-size: 54px; font-weight: 760; letter-spacing: -1px; }
+  .strike { text-decoration: line-through; color: var(--red); }
+  .flow { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 40px 0 46px; }
+  .flow .node { font-size: 24px; padding: 20px 24px; }
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <div class="stage"><div class="n">1</div><div><div class="t">Ask</div><div class="s">Streamlit</div></div></div>
+  <div class="stage"><div class="n">2</div><div><div class="t">Agent (R1)</div><div class="s">LangGraph · Qwen3.8-27B</div></div></div>
+  <div class="stage"><div class="n">3</div><div><div class="t">Tools</div><div class="s">SEC filings · ChromaDB</div></div></div>
+  <div class="stage"><div class="n">4</div><div><div class="t">Draft</div><div class="s">answer + claims</div></div></div>
+  <div class="stage"><div class="n">5</div><div><div class="t">Verify (V2)</div><div class="s">rule checks + revision</div></div></div>
+  <div class="stage"><div class="n">6</div><div><div class="t">Show</div><div class="s">badges · citations</div></div></div>
+</div>
+
+<!-- 0: title -->
+<div class="scene" id="title" data-a="0" data-b="5">
+  <div class="kicker" data-in="0.3">Numerically Reliable Financial Question Answering</div>
+  <h1 data-in="0.6">From question to verified answer</h1>
+  <div class="sub" data-in="1.3">What happens to one question, from the Streamlit page back to the Streamlit page</div>
+</div>
+
+<!-- 1: ask -->
+<div class="scene" data-a="5" data-b="11.5">
+  <div class="row">
+    <div class="col" style="flex:1.45">
+      <div class="app">
+        <div class="top"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="url mono">localhost:8501</div></div>
+        <div class="body">
+          <div class="tabs"><div class="act">Ask a question</div><div>Explore saved answers</div><div>How it works</div></div>
+          <div class="label">Company</div>
+          <div class="field"><span data-type="5.6" data-dur="0.6" data-text="Boeing"></span></div>
+          <div class="label">Question</div>
+          <div class="field big"><span data-type="6.4" data-dur="2.6" data-text="What is Boeing's year-end FY2018 net property, plant, and equipment (in USD millions)?"></span><span class="caret" data-blink="6.4-9.4"></span></div>
+          <div class="btn" data-press="9.6">Ask and verify</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <h2 data-in="5.4">1 · A question is asked</h2>
+      <div class="note" data-in="5.8" style="margin-bottom:22px">The user types a company and a question on the <b>Ask a question</b> page and presses <b>Ask and verify</b>.</div>
+      <div class="code" data-in="9.9"><span class="c"># app/streamlit_app.py</span>
+<span class="k">finqa.demo.live</span>.answer(
+  question, company, cik)
+<span class="c"># builds a Question and runs the
+# experiment settings of</span>
+<span class="s">configs/grid/r1_v2.yaml</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2: agent -->
+<div class="scene" data-a="11.5" data-b="17.5">
+  <h2 data-in="11.8">2 · The agent decides what to look up</h2>
+  <div class="lead" data-in="12.1">R1 is a LangGraph loop: the model picks its next tool call, sees the result, and repeats.</div>
+  <div class="graph" data-in="12.6">
+    <div class="node">START</div><div class="arrow">→</div>
+    <div class="node hl">agent</div><div class="arrow">⇄</div>
+    <div class="node hl">tools</div><div class="arrow">→</div>
+    <div class="node">Answer form</div><div class="arrow">→</div>
+    <div class="node">END</div>
+    <div class="note" style="margin-left:18px">at most <b>8</b> tool rounds</div>
+  </div>
+  <div class="row">
+    <div class="card col" data-in="13.4">
+      <div class="label">The model</div>
+      <div style="font-size:30px;font-weight:720;margin-bottom:8px">Qwen3.8-27B</div>
+      <div class="note">Self-hosted with <b>vLLM</b> on an A100 GPU · temperature 0 · thinking off · the same frozen settings as every experiment</div>
+    </div>
+    <div class="card col" data-in="14.3">
+      <div class="label">Every model call goes through finqa.llm</div>
+      <span class="pill">response cache</span><span class="pill">retries</span><span class="pill">rate limits</span><span class="pill">logging</span><span class="pill">Langfuse tracing</span>
+      <div class="note" style="margin-top:12px">The same request always replays the same answer.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 3: tools -->
+<div class="scene" data-a="17.5" data-b="31">
+  <h2 data-in="17.8">3 · Tools find the evidence in SEC filings</h2>
+  <div class="lead" data-in="18.1">The real calls the agent made for this question:</div>
+  <div class="tool" data-in="18.8">
+    <div class="code call"><span class="k">resolve_company</span>(name=<span class="s">"Boeing"</span>)</div>
+    <div class="card res"><div class="label">Result</div><div style="font-size:24px">CIK <b class="mono">0000012927</b></div><div class="note">company name → SEC identifier</div></div>
+  </div>
+  <div class="tool" data-in="21.2">
+    <div class="code call" style="font-size:19px"><span class="k">search_filings</span>(
+  cik=<span class="s">"0000012927"</span>,
+  query=<span class="s">"net property plant and equipment"</span>,
+  form=<span class="s">"10-K"</span>, fiscal_year=<span class="n">2018</span>,
+  section=<span class="s">"Item 8"</span>, tables_only=<span class="n">true</span>)</div>
+    <div class="card res" data-in="22.6">
+      <div class="label">Search index</div>
+      <div class="note"><b>ChromaDB</b> · 182,198 chunks from 10-K/10-Q filings · embedded with <b>bge-base-en-v1.5</b> · filtered to Boeing's FY2018 10-K, Item 8 · top 5 excerpts become the draft's evidence</div>
+    </div>
+  </div>
+  <div class="row" style="align-items:flex-start">
+    <div class="card col" data-in="24.6" style="flex:1.3;padding:20px 26px">
+      <div class="label">Excerpt it got back · Boeing 10-K FY2018, Item 8</div>
+      <table class="sec">
+        <tr class="head"><td>Property, plant and equipment at December 31</td><td class="v">2018</td><td class="v">2017</td></tr>
+        <tr><td>Gross property, plant and equipment</td><td class="v">31,213</td><td class="v">30,313</td></tr>
+        <tr><td>Less accumulated depreciation</td><td class="v">(18,568)</td><td class="v">(17,641)</td></tr>
+        <tr data-hit="26.2"><td>Total</td><td class="v">$12,645</td><td class="v">$12,672</td></tr>
+      </table>
+    </div>
+    <div class="col" data-in="27.4">
+      <div class="note" style="margin-bottom:14px">Not needed for this question:</div>
+      <div class="code ghost" style="font-size:19px;margin-bottom:12px"><span class="k">fetch_filing</span>(...)  <span class="c"># download a missing filing</span></div>
+      <div class="code ghost" style="font-size:19px"><span class="k">calculate</span>(...)     <span class="c"># arithmetic only</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4: draft -->
+<div class="scene" data-a="31" data-b="37.5">
+  <h2 data-in="31.3">4 · The agent answers with a draft</h2>
+  <div class="lead" data-in="31.6">Every number in the answer becomes a <b>claim</b> that cites the excerpt it came from.</div>
+  <div class="row">
+    <div class="card col" data-in="32.1">
+      <div class="label">Answer text</div>
+      <div style="font-size:25px;line-height:1.45">Boeing's year-end FY2018 net property, plant, and equipment was <b>$12,645 million</b> (gross PP&amp;E of $31,213 million less accumulated depreciation of $18,568 million).</div>
+    </div>
+    <div class="code col" data-in="33.0" style="font-size:20px"><span class="c"># claim c1</span>
+metric: <span class="s">net property, plant, and equipment</span>
+value:  <span class="n">12645</span>
+unit:   <span class="s">USD</span>
+period: <span class="s">FY2018</span>
+cites:  <span class="s">…19-000010-item-8-124</span></div>
+  </div>
+  <div class="card" data-in="34.4" style="margin-top:24px;border-color:#F1C2BE;background:#FFF8F7">
+    <div class="note"><b style="color:var(--red)">A scale slip:</b> the filing reports dollars in millions, but the claim says <b>12,645 dollars</b>, not 12,645,000,000. The answer text looks right; the structured number is not.</div>
+  </div>
+</div>
+
+<!-- 5: verify -->
+<div class="scene" data-a="37.5" data-b="49">
+  <h2 data-in="37.8">5 · Grounded verification (V2) checks every claim</h2>
+  <div class="lead" data-in="38.1">Rules, not a model, judge each claim. Failed claims go back to the model with the reason, up to 2 revisions.</div>
+  <div class="row">
+    <div class="col">
+      <div class="round" data-in="38.7">Round 1 · c1 = 12,645 USD</div>
+      <div class="check ok" data-in="39.2"><div class="mark">✓</div><div class="name">cited text</div><div class="why">12645 is stated in the cited table</div></div>
+      <div class="check bad" data-in="40.0"><div class="mark">✗</div><div class="name">XBRL</div><div class="why">XBRL ppe_net FY2018 is 1.2645e10 USD, not 12645</div></div>
+      <div class="check na" data-in="40.8"><div class="mark">–</div><div class="name">recompute</div><div class="why">quoted claim: nothing to recompute</div></div>
+    </div>
+    <div class="col" style="flex:.55;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center" data-in="41.8">
+      <div class="label">Revision</div>
+      <div class="note" style="margin-bottom:10px">reason + excerpt → model</div>
+      <div class="bignum"><span class="strike" style="font-size:34px">12,645</span></div>
+      <div style="font-size:34px;color:var(--muted)">↓</div>
+      <div class="bignum" style="color:var(--green);font-size:40px">12,645,000,000</div>
+    </div>
+    <div class="col">
+      <div class="round" data-in="43.6">Round 2 · c1 = 12,645,000,000 USD</div>
+      <div class="check ok" data-in="44.1"><div class="mark">✓</div><div class="name">cited text</div><div class="why">1.2645e10 USD is stated in the cited table</div></div>
+      <div class="check ok" data-in="44.8"><div class="mark">✓</div><div class="name">XBRL</div><div class="why">matches XBRL ppe_net FY2018</div></div>
+      <div class="check na" data-in="45.5"><div class="mark">–</div><div class="name">recompute</div><div class="why">quoted claim: nothing to recompute</div></div>
+    </div>
+  </div>
+  <div class="note" data-in="46.4" style="margin-top:18px;text-align:center">XBRL is the company's own machine-readable filing data from SEC EDGAR: evidence for the verifier, never the judge of correctness.</div>
+</div>
+
+<!-- 6: show -->
+<div class="scene" data-a="49" data-b="55.5">
+  <div class="row">
+    <div class="col" style="flex:1.5">
+      <div class="app">
+        <div class="top"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="url mono">localhost:8501</div></div>
+        <div class="body">
+          <div style="font-size:23px;line-height:1.45;margin-bottom:20px" data-in="49.4">Boeing's year-end FY2018 net property, plant, and equipment was <b>$12,645 million</b> (gross PP&amp;E of $31,213 million less accumulated depreciation of $18,568 million).</div>
+          <div class="card" style="padding:20px 24px;margin-bottom:18px" data-in="50.2">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px">
+              <div style="font-size:21px;color:var(--muted)">net property, plant, and equipment</div>
+              <div style="font-size:30px;font-weight:760">$12.64B</div>
+              <span class="badge revised">revised</span>
+            </div>
+            <div class="note" style="font-size:18px;margin-bottom:10px">revised by grounded verification (was $12.64K)</div>
+            <span class="chip ok">cited text ✓</span><span class="chip ok">XBRL ✓</span>
+          </div>
+          <div class="card" style="padding:16px 22px" data-in="51.2">
+            <div class="label" style="margin-bottom:6px">Cited filing excerpt · Boeing 10-K FY2018 · Item 8 · <span style="color:var(--blue)">open on SEC EDGAR ↗</span></div>
+            <table class="sec" style="font-size:17px">
+              <tr><td>Gross property, plant and equipment</td><td class="v">31,213</td><td class="v">30,313</td></tr>
+              <tr><td>Less accumulated depreciation</td><td class="v">(18,568)</td><td class="v">(17,641)</td></tr>
+              <tr class="hit"><td>Total</td><td class="v">$12,645</td><td class="v">$12,672</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <h2 data-in="49.3">6 · The answer comes back</h2>
+      <div class="note" data-in="49.8" style="margin-bottom:20px">finqa.demo.view turns the draft and V2's result into what the page shows:</div>
+      <div data-in="50.6" style="margin-bottom:14px"><span class="badge verified">verified</span> <span class="note">unchanged, a check passed</span></div>
+      <div data-in="51.0" style="margin-bottom:14px"><span class="badge revised">revised</span> <span class="note">V2 changed the number</span></div>
+      <div data-in="51.4" style="margin-bottom:22px"><span class="badge unver">unverifiable</span> <span class="note">a check still fails</span></div>
+      <div class="note" data-in="52.2">Plus the cited excerpt as a table, its matching cell highlighted, and a link to the filing on SEC EDGAR.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 7: summary -->
+<div class="scene" data-a="55.5" data-b="61" style="text-align:center">
+  <h1 data-in="55.7" style="margin-top:30px">Every number is traced to a filing</h1>
+  <div class="flow" data-in="56.3">
+    <div class="node">Question</div><div class="arrow">→</div>
+    <div class="node hl">Agent + tools</div><div class="arrow">→</div>
+    <div class="node">Draft with claims</div><div class="arrow">→</div>
+    <div class="node hl">V2 checks + revision</div><div class="arrow">→</div>
+    <div class="node">Badged answer</div>
+  </div>
+  <div class="note" data-in="57.2" style="font-size:24px">This answer: 2 tool calls · 1 revision · draft in 15.9 s (8,039 tokens in, 366 out)</div>
+  <div class="note" data-in="58.0" style="font-size:22px;margin-top:16px">Badges describe the verifier's checks. In the experiments, correctness is scored only against FinanceBench gold answers.</div>
+</div>
+
+<div id="progress"></div>
+
+<script>
+const DURATION = 60;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = x => { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); };
+// Scenes 1-6 light stages 0-5; title and summary light none / all.
+const STAGE_OF = [-1, 0, 1, 2, 3, 4, 5, 6];
+const scenes = [...document.querySelectorAll('.scene')];
+const stages = [...document.querySelectorAll('.stage')];
+
+function render(t) {
+  let current = 0;
+  scenes.forEach((el, i) => {
+    const a = +el.dataset.a, b = +el.dataset.b;
+    const o = Math.min(ease((t - a) / 0.45), ease((b - t) / 0.45));
+    el.style.opacity = o;
+    el.style.visibility = o > 0.001 ? 'visible' : 'hidden';
+    if (t >= a && t < b) current = i;
+  });
+  const s = STAGE_OF[current];
+  stages.forEach((el, i) => {
+    el.classList.toggle('on', i === s || s === 6);
+    el.classList.toggle('done', s !== 6 && s >= 0 && i < s);
+  });
+  document.querySelectorAll('[data-in]').forEach(el => {
+    const o = ease((t - +el.dataset.in) / 0.5);
+    el.style.opacity = o;
+    el.style.transform = `translateY(${(1 - o) * 18}px)`;
+  });
+  document.querySelectorAll('[data-type]').forEach(el => {
+    const p = clamp((t - +el.dataset.type) / +el.dataset.dur, 0, 1);
+    el.textContent = el.dataset.text.slice(0, Math.round(p * el.dataset.text.length));
+  });
+  document.querySelectorAll('[data-blink]').forEach(el => {
+    const [a, b] = el.dataset.blink.split('-').map(Number);
+    el.style.opacity = (t >= a - 0.8 && t <= b + 0.4 && Math.floor(t * 2.5) % 2 === 0) ? 1 : 0;
+  });
+  document.querySelectorAll('[data-press]').forEach(el => {
+    const d = t - +el.dataset.press;
+    const pressed = d >= 0 && d < 0.35;
+    el.style.transform = pressed ? 'scale(0.95)' : 'scale(1)';
+    el.style.boxShadow = d >= 0 && d < 1.2 ? `0 0 0 ${8 * (1 - clamp(d / 1.2, 0, 1))}px rgba(35,72,201,.25)` : 'none';
+  });
+  document.querySelectorAll('[data-hit]').forEach(el => {
+    el.classList.toggle('hit', t >= +el.dataset.hit);
+  });
+  document.getElementById('progress').style.width = `${clamp(t / DURATION, 0, 1) * 100}%`;
+}
+window.render = render;
+
+// Player for the deck (index.html, the worked-example slide): "play" runs the scenes from the
+// question to the answer (t = 5 s to 55 s) at 1.25x, about 40 seconds; "stop" pauses.
+// Opened on its own, it plays the full 60 seconds once.
+const FROM = 5.2, TO = 55, SPEED = 1.25;
+let raf = null;
+function play(from, to, speed) {
+  cancelAnimationFrame(raf);
+  const t0 = performance.now();
+  (function frame(now) {
+    const t = Math.min(to, from + (now - t0) / 1000 * speed);
+    render(t);
+    if (t < to) raf = requestAnimationFrame(frame);
+  })(t0);
+}
+addEventListener("message", e => {
+  if (e.data === "play") play(FROM, TO, SPEED);
+  else if (e.data === "stop") { cancelAnimationFrame(raf); render(FROM); }
+});
+if (window.parent === window) play(0, DURATION, 1); else render(FROM);
+</script>
+</body>
+</html>
