@@ -225,7 +225,7 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
-| P10.1 | MCP market-data server | todo | | | | |
+| P10.1 | MCP market-data server | done | Pratosh Karthikeyan | [#51](https://github.com/pratox1112/finqa-verify/pull/51) | 2026-12-05 | `src/finqa/tools/mcp_market.py`: `get_price`, `get_financials` via yfinance, every call logged with a UTC timestamp (`runs/mcp_market/calls.jsonl`) and every result stamped `retrieved_at`; run with `uv run python -m finqa.tools.mcp_market`. Tests check it is in no config and imported by no experiment code. New deps: yfinance, mcp |
 | P10.2 | Streamlit app | todo | | | | |
 | G10 | **GATE 10** | todo | | | | |
 
@@ -360,3 +360,4 @@ One line per merged PR or completed session, newest at the bottom: `YYYY-MM-DD �
 - 2026-12-04 · Rahul Vishnuvardhana · P9.7, G9 · P9.7 and Gate 9 done (#47 merged); Phase 9 complete · branch close-statistics-gate
 - 2026-12-04 · Rahul Vishnuvardhana · M1.1–M1.7, M1.9, M1.12, M1.13 · done: their work merged in #21 (midterm report with the full 107-question baseline results); rows now link #21 (M1.1 and M1.2 keep #20, the prompt freeze); stale subset notes on M1.4–M1.6 corrected to the full run. M1.8, M1.10, M1.11, M1.14 and Gate M1 unchanged · branch close-midterm-rows
 - 2026-12-04 · Dheepak Karan Elumalai Santhakumari · P7.3, P7.6, G7 · FinanceBench part of RQ2b (14 test questions) run on a Brev A100 from clean main at 9d1ced8: context 13/14, memory 0, S0 1/14, V2 catches the answer 7/13 (any claim 11/13); rows added to the RESULTS.md block; Gate 7 closed · https://github.com/pratox1112/finqa-verify/pull/50
+- 2026-12-05 · Pratosh Karthikeyan · P10.1 · market-data MCP server (demo only) with timestamped call log, 15 unit tests and 1 live integration test; yfinance and mcp added · https://github.com/pratox1112/finqa-verify/pull/51
