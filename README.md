@@ -164,16 +164,13 @@ Rules the runner enforces:
 
 ### Path A: regenerate every table from the published runs (no GPU)
 
-Put these in place, from the shared artifact folder:
-
-- the data above;
-- the published run folders, in `runs/`;
-- the response cache, in `.cache/llm/`;
-- the claim labels, at `runs/labels/ai_double/final_labels.jsonl`.
+You need the data above. You also need the **reproducibility package**, `finqa-repro.zip`, attached to the GitHub release. It holds every published run, the response cache that replays them, and the claim labels, each with a checksum ([docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md)).
 
 Set `VLLM_BASE_URL` (any URL works when every call is cached), then:
 
 ```bash
+uv run python -m finqa.repro check  finqa-repro.zip
+uv run python -m finqa.repro unpack finqa-repro.zip    # into runs/ and .cache/llm/
 uv run finqa report
 ```
 
@@ -286,5 +283,6 @@ uv run pytest -m integration          # tests that call external services (EDGAR
 - [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md): how each part is built
 - [docs/DECISIONS.md](docs/DECISIONS.md): every design decision, with date, who and why
 - [docs/LABELING_PROTOCOL.md](docs/LABELING_PROTOCOL.md): scoring and error-type rules
+- [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md): the reproducibility package, and how it is built
 - [data/SCOPE.md](data/SCOPE.md): what is in and out of scope, with counts
 - [CONTRIBUTING.md](CONTRIBUTING.md): branching, pull requests, shared artifacts
