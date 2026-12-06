@@ -1,6 +1,6 @@
-# When Does Verification Help?
+# Numerically Reliable Financial Question Answering
 
-### Agentic retrieval vs grounded verification for numerical question answering over SEC filings
+### When does verification help? Agentic retrieval vs grounded verification over SEC filings
 
 [![CI](https://github.com/pratox1112/finqa-verify/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pratox1112/finqa-verify/actions/workflows/ci.yml)
 
