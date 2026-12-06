@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numerically Reliable Financial Question Answering</title>
+<!--
+  The project presentation: a self-contained slide deck (no libraries, no network).
+  Open this file in a browser, or the GitHub Pages site. Keys:
+    → / Space / click   next step or slide      ←          back
+    N  speaker notes and timer                  F          full screen
+    Home / End  first / last slide              #/7 in the URL opens slide 7
+  Every number on the slides comes from the FACTS block below, each with the committed results
+  file it is quoted from; tests/test_presentation.py checks each quote is in that file.
+-->
+<style>
+  :root {
+    --bg: #0B1020; --surface: #131a2c; --surface-2: #1a2338; --line: #26304a; --line-soft: #1e2740;
+    --ink: #EEF2FA; --ink-2: #9AA6BF; --ink-3: #6B7690;
+    --r0: #338ced; --r1: #e76624; --aqua: #00a888; --violet: #9887ef;
+    --good: #0aac23; --good-ink: #53c556; --bad: #dc3c3d; --bad-ink: #f07a7b;
+    --glow: rgba(51, 140, 237, .35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #05080f; overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  .mono { font-family: "Cascadia Mono", ui-monospace, Consolas, monospace; }
+
+  /* 1920 x 1080 stage, scaled to the window */
+  #stage { position: absolute; width: 1920px; height: 1080px; left: 50%; top: 50%;
+    transform-origin: 0 0; background: var(--bg); overflow: hidden; }
+  #bg { position: absolute; inset: 0; }
+  .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .35; animation: drift 26s ease-in-out infinite alternate; }
+  .orb.o1 { width: 760px; height: 760px; background: #1d3f8f; left: -200px; top: -260px; }
+  .orb.o2 { width: 620px; height: 620px; background: #6b2f1a; right: -180px; bottom: -240px; animation-duration: 32s; opacity: .28; }
+  .orb.o3 { width: 420px; height: 420px; background: #0c5c50; left: 55%; top: 40%; animation-duration: 38s; opacity: .18; }
+  @keyframes drift { to { transform: translate(120px, 80px) scale(1.12); } }
+  #numbers { position: absolute; inset: 0; }
+
+  /* Slides */
+  .slide { position: absolute; inset: 0; padding: 110px 120px 120px; opacity: 0; visibility: hidden;
+    transform: translateX(80px) scale(.98); filter: blur(6px);
+    transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1), filter .7s, visibility 0s .7s; }
+  .slide.active { opacity: 1; visibility: visible; transform: none; filter: none;
+    transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1), filter .7s, visibility 0s; }
+  .slide.past { transform: translateX(-80px) scale(.98); }
+  .slide .notes { display: none; }
+
+  /* Entry animation for .a elements of the active slide, staggered with --d */
+  .a { opacity: 0; transform: translateY(26px); }
+  .slide.active .a { animation: rise .8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(var(--d, 0) * 1s + .15s); }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  /* Fragments: revealed one per click */
+  .f { opacity: 0; transform: translateY(18px); transition: opacity .55s cubic-bezier(.2,.7,.2,1), transform .55s cubic-bezier(.2,.7,.2,1); }
+  .f.shown { opacity: 1; transform: none; }
+
+  .kicker { font-size: 22px; letter-spacing: 4px; text-transform: uppercase; color: var(--r0); font-weight: 700; margin-bottom: 18px; }
+  h1 { font-size: 64px; font-weight: 780; letter-spacing: -1px; line-height: 1.08; }
+  h2 { font-size: 54px; font-weight: 760; letter-spacing: -.8px; line-height: 1.1; margin-bottom: 14px; }
+  .sub { font-size: 28px; color: var(--ink-2); line-height: 1.45; max-width: 1500px; }
+  .grad { background: linear-gradient(90deg, #6fb2ff, #9887ef 45%, #ff9a63); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card { background: rgba(19, 26, 44, .82); border: 1px solid var(--line); border-radius: 22px; padding: 30px 34px; backdrop-filter: blur(8px); }
+  .row { display: flex; gap: 30px; }
+  .col { flex: 1; min-width: 0; }
+  .label { font-size: 17px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-3); font-weight: 700; margin-bottom: 12px; }
+  .big { font-size: 96px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+  .mid { font-size: 52px; font-weight: 780; letter-spacing: -1px; line-height: 1.05; }
+  .txt { font-size: 25px; line-height: 1.5; color: var(--ink-2); }
+  .txt b, .sub b { color: var(--ink); font-weight: 650; }
+  .src { position: absolute; left: 120px; bottom: 62px; font-size: 16px; color: var(--ink-3); }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-size: 20px; font-weight: 600;
+    background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); margin: 0 10px 10px 0; }
+  .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .ok-ink { color: var(--good-ink); } .bad-ink { color: var(--bad-ink); }
+
+  /* Chrome: speaker tag, section track, progress, hint */
+  #speaker { position: absolute; top: 40px; left: 120px; font-size: 18px; color: var(--ink-3); letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700;
+    display: flex; gap: 12px; align-items: center; z-index: 5; }
+  #speaker .who { color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); padding: 5px 14px; border-radius: 999px; letter-spacing: 1px; }
+  #track { position: absolute; right: 120px; top: 40px; display: flex; gap: 8px; z-index: 5; }
+  #track div { font-size: 15px; font-weight: 700; color: var(--ink-3); padding: 6px 14px; border-radius: 999px; border: 1px solid transparent; transition: all .4s; }
+  #track div.on { color: var(--ink); border-color: var(--line); background: var(--surface-2); }
+  #progress { position: absolute; left: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, var(--r0), var(--violet), var(--r1)); transition: width .6s cubic-bezier(.2,.7,.2,1); z-index: 5; }
+  #count { position: absolute; right: 120px; bottom: 56px; font-size: 18px; color: var(--ink-3); z-index: 5; }
+  #hint { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); font-size: 20px; color: var(--ink-2);
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 22px; z-index: 6; transition: opacity 1s; }
+
+  /* Notes drawer (N) */
+  #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 40vh; background: #0f1524f2; border-top: 1px solid var(--line);
+    color: var(--ink); font-size: 18px; line-height: 1.5; padding: 18px 26px 22px; transform: translateY(100%); transition: transform .35s; z-index: 50; overflow: auto; }
+  #notes.open { transform: none; }
+  #notes .meta { display: flex; gap: 24px; color: var(--ink-2); font-size: 15px; margin-bottom: 8px; }
+  #notes .meta b { color: var(--ink); }
+
+  /* Tooltip */
+  #tip { position: fixed; pointer-events: none; background: #0f1524; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+    font-size: 15px; color: var(--ink); opacity: 0; transition: opacity .15s; z-index: 60; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: 340px; }
+  #tip .t { color: var(--ink-2); font-size: 13px; margin-bottom: 4px; }
+
+  /* Charts */
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .grid-line { stroke: #232c44; stroke-width: 1; }
+  .axis-line { stroke: #3a4560; stroke-width: 1; }
+  .tick { fill: var(--ink-3); font-size: 17px; font-variant-numeric: tabular-nums; }
+  .val { fill: var(--ink); font-size: 26px; font-weight: 750; }
+  .bar { transition: height 1.2s cubic-bezier(.2,.8,.2,1), y 1.2s cubic-bezier(.2,.8,.2,1), width 1.2s cubic-bezier(.2,.8,.2,1); cursor: default; }
+  .whisker { stroke: #c7d0e3; stroke-width: 2; opacity: 0; transition: opacity .6s 1s; }
+  .chart-on .whisker { opacity: .8; }
+  .anno { opacity: 0; transition: opacity .6s; } .anno.shown { opacity: 1; }
+
+  /* Pipeline flow with moving dots */
+  .flow { display: flex; align-items: center; gap: 0; }
+  .node { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 24px; min-width: 210px; text-align: center; position: relative; z-index: 2; }
+  .node .n1 { font-size: 24px; font-weight: 720; }
+  .node .n2 { font-size: 17px; color: var(--ink-2); margin-top: 6px; }
+  .node.hot { border-color: var(--r0); box-shadow: 0 0 0 1px var(--r0), 0 0 40px var(--glow); }
+  .wire { flex: 1; height: 3px; background: #2a3550; position: relative; min-width: 40px; overflow: visible; }
+  .wire i { position: absolute; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: #8fc3ff; box-shadow: 0 0 14px #8fc3ff;
+    animation: travel 2.2s linear infinite; animation-delay: var(--w, 0s); opacity: 0; }
+  .slide.active .wire i { opacity: 1; }
+  .wire i.rev { animation-direction: reverse; background: #ffb38a; box-shadow: 0 0 14px #ff9a63; }
+  @keyframes travel { from { left: -6px; } to { left: calc(100% - 5px); } }
+
+  /* Grid table on the design slide */
+  table.design { border-collapse: separate; border-spacing: 8px; font-size: 22px; }
+  table.design th { color: var(--ink-3); font-weight: 700; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; text-align: center; }
+  table.design td { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; text-align: center; font-weight: 650; min-width: 120px; }
+  table.design td.rh { background: none; border: none; text-align: right; color: var(--ink-2); font-weight: 650; }
+  table.design td.lit { animation: lit 3.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  @keyframes lit { 0%, 70%, 100% { border-color: var(--line); box-shadow: none; } 20% { border-color: var(--r0); box-shadow: 0 0 24px var(--glow); } }
+
+  /* Honest slide shields */
+  .shield { display: flex; gap: 24px; align-items: flex-start; padding: 26px 30px; }
+  .shield .ic { width: 64px; height: 64px; border-radius: 18px; background: rgba(10,172,35,.14); border: 1px solid rgba(83,197,86,.4);
+    color: var(--good-ink); font-size: 34px; display: flex; align-items: center; justify-content: center; flex: none; font-weight: 800; }
+  .shield .h { font-size: 27px; font-weight: 720; margin-bottom: 6px; }
+
+  .check { display: flex; gap: 16px; align-items: center; padding: 16px 20px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 12px; font-size: 22px; }
+  .check .m { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; flex: none; }
+
+  /* Example frame */
+  #exwrap { position: absolute; left: 288px; top: 240px; width: 1680px; height: 945px; transform-origin: 0 0; transform: scale(.8); border-radius: 26px; overflow: hidden;
+    border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  #exwrap iframe { width: 1920px; height: 1080px; border: 0; transform: scale(.875); transform-origin: 0 0; }
+  .btn { display: inline-flex; gap: 10px; align-items: center; padding: 12px 22px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line);
+    color: var(--ink); font-size: 19px; font-weight: 650; cursor: pointer; }
+
+  /* Euler circles */
+  .euler circle { transition: r 1.2s cubic-bezier(.2,.8,.2,1), opacity .8s; }
+  .dumb { display: grid; grid-template-columns: 330px 1fr; gap: 10px 22px; align-items: center; font-size: 21px; }
+  .dumb .track { position: relative; height: 40px; }
+  .dumb .track .base { position: absolute; top: 19px; left: 0; right: 0; height: 2px; background: #232c44; }
+  .dumb .seg { position: absolute; top: 18px; height: 4px; background: linear-gradient(90deg, #6b7690, var(--good-ink)); border-radius: 2px; transition: all 1.2s cubic-bezier(.2,.8,.2,1); }
+  .dumb .pt { position: absolute; top: 8px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; border: 3px solid var(--bg); transition: left 1.2s cubic-bezier(.2,.8,.2,1); }
+  .dumb .pt span { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: 750; color: var(--ink); white-space: nowrap; }
+
+  /* Meters */
+  .meter { margin-bottom: 18px; }
+  .meter .top { display: flex; justify-content: space-between; font-size: 21px; margin-bottom: 8px; }
+  .meter .top b { font-size: 24px; }
+  .meter .bg { height: 14px; background: #1e2740; border-radius: 7px; overflow: hidden; }
+  .meter .fg { height: 100%; width: 0; border-radius: 7px; transition: width 1.4s cubic-bezier(.2,.8,.2,1); }
+
+  /* Takeaways */
+  .take { display: flex; gap: 26px; align-items: flex-start; margin-bottom: 26px; }
+  .take .num { font-size: 22px; font-weight: 800; color: var(--bg); background: linear-gradient(135deg, #6fb2ff, #9887ef); width: 52px; height: 52px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center; flex: none; }
+  .take .h { font-size: 33px; font-weight: 740; line-height: 1.2; }
+  .take .s { font-size: 22px; color: var(--ink-2); margin-top: 4px; }
+
+  table.full { border-collapse: collapse; width: 100%; font-size: 21px; font-variant-numeric: tabular-nums; }
+  table.full th { text-align: left; color: var(--ink-3); font-size: 16px; letter-spacing: 1px; text-transform: uppercase; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  table.full td { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orb, .wire i, table.design td.lit { animation: none !important; }
+    .slide, .f, .bar, .meter .fg, .dumb .pt, .dumb .seg { transition-duration: .01s !important; }
+    .slide.active .a { animation-duration: .01s; animation-delay: 0s; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><canvas id="numbers" width="1920" height="1080"></canvas></div>
+  <div id="speaker"></div>
+  <div id="track"></div>
+
+  <!-- ============================== 1. Title ============================== -->
+  <section class="slide" data-section="Intro" data-speaker="0" data-time="10" style="display:flex;flex-direction:column;justify-content:center">
+    <div class="kicker a" style="--d:0">Final presentation</div>
+    <h1 class="a" style="--d:.15;font-size:96px;max-width:1500px"><span class="grad">Numerically Reliable</span><br>Financial Question Answering</h1>
+    <div class="sub a" style="--d:.45;margin-top:30px;font-size:32px">When does verification help? Agentic retrieval vs grounded verification over SEC filings</div>
+    <div class="a" style="--d:.8;margin-top:60px;display:flex;gap:14px;flex-wrap:wrap" id="team"></div>
+    <aside class="notes">Introduce the team and the one-line question: numbers in financial answers go wrong, and we measured what actually fixes them.</aside>
+  </section>
+
+  <!-- ============================== 2. Problem ============================== -->
+  <section class="slide" data-section="Intro" data-speaker="0" data-time="40">
+    <div class="kicker a">The problem</div>
+    <h2 class="a" style="--d:.1">An answer can read right and still be <span class="grad">numerically wrong</span></h2>
+    <div class="row" style="margin-top:50px">
+      <div class="card col a" style="--d:.35">
+        <div class="label">What the model wrote</div>
+        <div style="font-size:31px;line-height:1.45">"Boeing's year-end FY2018 net property, plant, and equipment was <b class="ok-ink">$12,645 million</b>."</div>
+      </div>
+      <div class="col a" style="--d:.6;display:flex;align-items:center;justify-content:center;font-size:60px;color:var(--ink-3);flex:.18">≠</div>
+      <div class="card col a" style="--d:.8">
+        <div class="label">The number it reported</div>
+        <div class="mono" style="font-size:30px;line-height:1.6">value: <span class="bad-ink" style="font-weight:800">12645</span><br>unit: &nbsp;USD</div>
+        <div class="txt" style="margin-top:8px">12,645 <b>dollars</b>, a million times too small</div>
+      </div>
+    </div>
+    <div class="f" style="margin-top:44px">
+      <div class="label">Where numbers go wrong in filings</div>
+      <span class="pill">wrong scale or unit</span><span class="pill">wrong period</span><span class="pill">wrong line item</span><span class="pill">arithmetic</span><span class="pill">missed the right filing</span>
+    </div>
+    <aside class="notes">This is a real answer from our runs. The text is right, the structured number is a scale slip. In finance a factor of a million is not a rounding error. Click once for the error types.</aside>
+  </section>
+
+  <!-- ============================== 3. Research questions ============================== -->
+  <section class="slide" data-section="Intro" data-speaker="0" data-time="30">
+    <div class="kicker a">Research questions</div>
+    <h2 class="a" style="--d:.1">Two fixes are on offer. Do they fix the same thing?</h2>
+    <div class="row" style="margin-top:56px">
+      <div class="card col a" style="--d:.35;border-color:#2b4a86">
+        <div class="mid" style="color:var(--r0)">RQ1</div>
+        <div style="font-size:33px;font-weight:700;margin:18px 0 12px;line-height:1.25">Do agentic retrieval and grounded verification fix the <span class="grad">same</span> numerical errors?</div>
+        <div class="txt">A crossed design: 2 retrieval systems × 3 verifiers on the same 107 FinanceBench test questions.</div>
+      </div>
+      <div class="card col a" style="--d:.6;border-color:#6b3a26">
+        <div class="mid" style="color:var(--r1)">RQ2</div>
+        <div style="font-size:33px;font-weight:700;margin:18px 0 12px;line-height:1.25">What happens when sources <span class="grad">conflict</span>?</div>
+        <div class="txt"><b>RQ2a:</b> real restatements, two truthful filings that disagree.<br><b>RQ2b:</b> numbers in the evidence changed on purpose (×1.2).</div>
+      </div>
+    </div>
+    <aside class="notes">RQ1 is the core: retrieval and verification are usually studied separately; we cross them. RQ2 stresses verification when the evidence itself is in conflict.</aside>
+  </section>
+
+  <!-- ============================== 4. Related work ============================== -->
+  <section class="slide" data-section="Intro" data-speaker="0" data-time="40">
+    <div class="kicker a">Related work and contribution</div>
+    <h2 class="a" style="--d:.1">Verification exists. Separating it from retrieval does not.</h2>
+    <div class="row" style="margin-top:46px">
+      <div class="col">
+        <div class="card a" style="--d:.3;margin-bottom:20px"><div class="label">Numerical claim verification in finance</div><div style="font-size:28px;font-weight:700">FinGround · VeriFin</div></div>
+        <div class="card a" style="--d:.45;margin-bottom:20px"><div class="label">Self-verification and critique</div><div style="font-size:28px;font-weight:700">CoVe · CRITIC · Huang et al.</div></div>
+        <div class="card a" style="--d:.6"><div class="label">Commercial systems</div><div class="txt" style="font-size:24px">They verify, but the methods are not published or testable.</div></div>
+      </div>
+      <div class="col card f" style="border-color:#2b4a86;background:linear-gradient(160deg,rgba(35,72,201,.22),rgba(19,26,44,.9))">
+        <div class="label" style="color:#8fb3ff">This project</div>
+        <div class="take" style="margin-bottom:22px"><div class="num">1</div><div><div class="h" style="font-size:28px">An explicit three-part check on every number</div><div class="s">cited text · XBRL · recomputation</div></div></div>
+        <div class="take" style="margin-bottom:22px"><div class="num">2</div><div><div class="h" style="font-size:28px">A crossed design</div><div class="s">retrieval × verification, plus agent × calculator, with open ablations</div></div></div>
+        <div class="take" style="margin-bottom:0"><div class="num">3</div><div><div class="h" style="font-size:28px">Verification under conflicting sources</div><div class="s">real restatements and controlled perturbation</div></div></div>
+      </div>
+    </div>
+    <aside class="notes">Fill in one line per paper from the report's related-work section (what each verifies and how). Then click: our contribution is the explicit per-number check, the crossed design with ablations, and the conflict experiments.</aside>
+  </section>
+
+  <!-- ============================== 5. Data and design ============================== -->
+  <section class="slide" data-section="Architecture" data-speaker="1" data-time="50">
+    <div class="kicker a">Data and design</div>
+    <h2 class="a" style="--d:.1">From filings to a crossed experiment</h2>
+    <div class="flow a" style="--d:.3;margin-top:40px">
+      <div class="node"><div class="n1">FinanceBench</div><div class="n2">questions + gold answers</div></div>
+      <div class="wire"><i></i><i style="--w:1.1s"></i></div>
+      <div class="node"><div class="n1">SEC EDGAR</div><div class="n2"><span data-fact="filings"></span> filings</div></div>
+      <div class="wire"><i style="--w:.4s"></i><i style="--w:1.5s"></i></div>
+      <div class="node"><div class="n1">Chunks</div><div class="n2">by section, with unit scale</div></div>
+      <div class="wire"><i style="--w:.8s"></i><i style="--w:1.9s"></i></div>
+      <div class="node hot"><div class="n1">ChromaDB</div><div class="n2"><span data-fact="chunks"></span> chunks</div></div>
+      <div class="wire"><i style="--w:.2s"></i><i style="--w:1.3s"></i></div>
+      <div class="node"><div class="n1">XBRL facts</div><div class="n2">the filer's own data</div></div>
+    </div>
+    <div class="row" style="margin-top:56px;align-items:flex-start">
+      <div class="col f">
+        <div class="label">RQ1 grid: 2 × 3</div>
+        <table class="design">
+          <tr><th></th><th>V0 none</th><th>V1 self-check</th><th>V2 grounded</th></tr>
+          <tr><td class="rh"><span class="dot" style="background:var(--r0)"></span> R0 single-shot RAG</td><td class="lit" style="--d:0s">R0-V0</td><td class="lit" style="--d:.3s">R0-V1</td><td class="lit" style="--d:.6s">R0-V2</td></tr>
+          <tr><td class="rh"><span class="dot" style="background:var(--r1)"></span> R1 agent</td><td class="lit" style="--d:.9s">R1-V0</td><td class="lit" style="--d:1.2s">R1-V1</td><td class="lit" style="--d:1.5s">R1-V2</td></tr>
+        </table>
+      </div>
+      <div class="col f" style="flex:.7">
+        <div class="label">Ablation: 2 × 2</div>
+        <table class="design">
+          <tr><th></th><th>no calculator</th><th>calculator</th></tr>
+          <tr><td class="rh">single-shot</td><td>R0</td><td>R0 + calc</td></tr>
+          <tr><td class="rh">agent</td><td>R1 − calc</td><td>R1</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="txt f" style="margin-top:26px">One model throughout: <b>Qwen3.8-27B</b>, self-hosted with vLLM, temperature 0. <b><span data-fact="test_n"></span> test questions</b>, every cell on the same questions.</div>
+    <aside class="notes">Walk left to right: questions, filings, section-aware chunks that remember "in millions", the vector index and XBRL. Click: the 2x3 grid (the main experiment) and the 2x2 calculator ablation. Same model, same questions, every cell.</aside>
+  </section>
+
+  <!-- ============================== 6. Honest ============================== -->
+  <section class="slide" data-section="Architecture" data-speaker="1" data-time="40">
+    <div class="kicker a">How we kept the results honest</div>
+    <h2 class="a" style="--d:.1">The verifier never grades itself</h2>
+    <div class="row" style="margin-top:46px;flex-wrap:wrap">
+      <div class="card shield a" style="--d:.3;flex:1 1 46%"><div class="ic">✓</div><div><div class="h">Scored only against gold</div><div class="txt">Correctness comes from FinanceBench gold answers. Verifier verdicts and XBRL never decide it.</div></div></div>
+      <div class="card shield a" style="--d:.45;flex:1 1 46%"><div class="ic">✓</div><div><div class="h">Frozen before testing</div><div class="txt">The test split, prompts and model settings were frozen before any test run, and checked by CI.</div></div></div>
+      <div class="card shield a" style="--d:.6;flex:1 1 46%"><div class="ic">✓</div><div><div class="h">Test runs from clean main only</div><div class="txt">The runner refuses a dirty tree or a feature branch; every run ID carries its commit.</div></div></div>
+      <div class="card shield a" style="--d:.75;flex:1 1 46%"><div class="ic">✓</div><div><div class="h">One command regenerates every table</div><div class="txt">A response cache replays every model call; <span class="mono" style="font-size:21px">uv run finqa report</span> rebuilds the results.</div></div></div>
+    </div>
+    <aside class="notes">This slide is why the numbers can be trusted. Emphasize the first point: a verifier that judged its own success would inflate every result.</aside>
+  </section>
+
+  <!-- ============================== 7. Agent and V2 ============================== -->
+  <section class="slide" data-section="Architecture" data-speaker="1" data-time="30">
+    <div class="kicker a">The agent and the verifier</div>
+    <h2 class="a" style="--d:.1">An agent that looks things up, and rules that check its numbers</h2>
+    <div class="row" style="margin-top:34px;align-items:center">
+      <div class="col a" style="--d:.3;flex:1">
+        <div class="label">R1: a LangGraph loop, at most 8 tool rounds</div>
+        <div class="flow" style="margin:26px 0 30px">
+          <div class="node" style="min-width:170px"><div class="n1">tools</div><div class="n2">4 to choose from</div></div>
+          <div class="wire" style="min-width:70px"><i></i><i class="rev" style="--w:1.1s"></i></div>
+          <div class="node hot" style="min-width:190px"><div class="n1">agent</div><div class="n2">Qwen3.8-27B</div></div>
+          <div class="wire" style="min-width:70px"><i style="--w:.5s"></i></div>
+          <div class="node" style="min-width:190px"><div class="n1">Answer</div><div class="n2">text + claims</div></div>
+        </div>
+        <div class="txt" style="font-size:21px;margin-bottom:12px">The model picks a tool, reads the result, and repeats until it answers:</div>
+        <div><span class="pill mono" style="font-size:18px">resolve_company</span><span class="pill mono" style="font-size:18px">search_filings</span><span class="pill mono" style="font-size:18px">fetch_filing</span><span class="pill mono" style="font-size:18px">calculate</span></div>
+      </div>
+      <div class="col f" style="flex:1.05">
+        <div class="label">V2: grounded verification, per claim</div>
+        <div class="check"><div class="m" style="background:rgba(51,140,237,.15);color:#8fc3ff">1</div><div><b>Cited text</b><span class="txt" style="font-size:20px"> · is the number in the excerpt it cites?</span></div></div>
+        <div class="check"><div class="m" style="background:rgba(51,140,237,.15);color:#8fc3ff">2</div><div><b>XBRL</b><span class="txt" style="font-size:20px"> · does the filer's own data agree?</span></div></div>
+        <div class="check"><div class="m" style="background:rgba(51,140,237,.15);color:#8fc3ff">3</div><div><b>Recompute</b><span class="txt" style="font-size:20px"> · does the arithmetic hold?</span></div></div>
+        <div class="txt" style="margin-top:16px">A failed claim goes back to the model with the reason: <b>up to 2 revisions</b>. Rules judge the claim, not a model.</div>
+      </div>
+    </div>
+    <aside class="notes">Left: the agent chooses its own tool calls. Click: V2's three rule checks. The key design choice: no model judges a claim, only rules against evidence.</aside>
+  </section>
+
+  <!-- ============================== 8. Worked example ============================== -->
+  <section class="slide" data-section="Example" data-speaker="2" data-time="120" data-on="example">
+    <div class="kicker a">Worked example</div>
+    <h2 class="a" style="--d:.1">One question, end to end</h2>
+    <div style="position:absolute;right:120px;top:128px;display:flex;gap:12px" class="a">
+      <button class="btn" id="exReplay">↺ Replay</button>
+    </div>
+    <div id="exwrap"><iframe id="exframe" src="example.html" title="Worked example: Boeing FY2018 net PP&amp;E"></iframe></div>
+    <aside class="notes">The animation plays by itself (about 40 seconds): ask, agent, tools, draft, V2 catches the scale slip through XBRL, revision, revised badge. Talk over it; the real trace of a saved dev-split answer. Debrief: the text looked right, only the structured number was wrong.</aside>
+  </section>
+
+  <!-- ============================== 9. Grid ============================== -->
+  <section class="slide" data-section="Results" data-speaker="3" data-time="50" data-on="grid">
+    <div class="kicker a">RQ1 results</div>
+    <h2 class="a" style="--d:.1">Retrieval does most of the work</h2>
+    <div class="sub a" style="--d:.2;font-size:24px">Accuracy on <span data-fact="test_n"></span> test questions · bars: share correct · whiskers: bootstrap 95% CI</div>
+    <svg id="gridChart" width="1680" height="660" class="a" style="--d:.3;margin-top:4px"></svg>
+    <div class="src">Source: docs/RESULTS_GRID.md, Tables G-A and G-B (Holm-corrected McNemar tests)</div>
+    <aside class="notes">Bars grow on entry. Click 1: the agent is worth +40 points. Click 2: grounded verification adds +14 on single-shot RAG (significant). Click 3: only +3.7 on the agent (not significant). Self-check (V1) changes almost nothing.</aside>
+  </section>
+
+  <!-- ============================== 10. Same errors ============================== -->
+  <section class="slide" data-section="Results" data-speaker="3" data-time="40" data-on="same">
+    <div class="kicker a">RQ1: same errors?</div>
+    <h2 class="a" style="--d:.1">Largely yes: the agent already fixes what V2 fixes</h2>
+    <div class="row" style="margin-top:30px;align-items:center">
+      <div class="col a" style="--d:.3;flex:.9">
+        <svg class="euler" id="euler" width="760" height="600"></svg>
+      </div>
+      <div class="col f" style="flex:1.1">
+        <div class="label">Error types in wrong answers (rule classifier)</div>
+        <div class="dumb" id="dumb"></div>
+        <div class="txt" style="margin-top:26px">The agent cuts <b>retrieval misses</b>; V2 cuts <b>scale and arithmetic</b> slips. V2 broke <b>0</b> correct answers in either system.</div>
+      </div>
+    </div>
+    <div class="src">Source: docs/RESULTS_GRID.md, Tables G-B and G-C, Figure G-1 (a)</div>
+    <aside class="notes">Left: every question RAG+V2 gets right, the agent+V2 also gets right, plus 32 more; zero the other way. Click: error types. Agent mostly fixes finding the right number; V2 mostly fixes scale and arithmetic, which the agent already makes rarely.</aside>
+  </section>
+
+  <!-- ============================== 11. Cost ============================== -->
+  <section class="slide" data-section="Results" data-speaker="3" data-time="30" data-on="cost">
+    <div class="kicker a">Cost and latency</div>
+    <h2 class="a" style="--d:.1">The agent is the expense. V2 is nearly free.</h2>
+    <div class="row" style="margin-top:26px">
+      <div class="col a" style="--d:.25"><div class="label">Estimated cost per 1,000 questions (USD)</div><svg id="costChart" width="800" height="520"></svg></div>
+      <div class="col a" style="--d:.4"><div class="label">Median latency per question (seconds)</div><svg id="latChart" width="800" height="520"></svg></div>
+    </div>
+    <div class="card f" id="costNote" style="margin-top:6px;padding:20px 28px;font-size:24px"></div>
+    <div class="src">Source: docs/RESULTS_GRID.md, Table G-E (draft plus verification)</div>
+    <aside class="notes">Agent about 6.5x the cost of RAG per question and almost 3x the latency. V2 adds about a dollar or less per thousand questions and 1.5 to 2 seconds. Self-check costs more than V2 and fixes almost nothing.</aside>
+  </section>
+
+  <!-- ============================== 12. RQ2 ============================== -->
+  <section class="slide" data-section="RQ2 & takeaways" data-speaker="4" data-time="40" data-on="rq2">
+    <div class="kicker a">RQ2: conflicting sources</div>
+    <h2 class="a" style="--d:.1">The model trusts what it retrieves</h2>
+    <div class="row" style="margin-top:36px">
+      <div class="card col a" style="--d:.3">
+        <div class="label">RQ2a · real restatements, 39 questions</div>
+        <div style="display:flex;gap:40px;align-items:flex-end;margin:10px 0 22px">
+          <div><div class="big count" data-tofact="rq2a_orig">0</div><div class="txt">gave the <b>original</b> figure</div></div>
+          <div><div class="big count" data-tofact="rq2a_rest" style="color:var(--ink-3)">0</div><div class="txt">gave the <b>restatement</b></div></div>
+        </div>
+        <div class="txt">With V2, same split. True claims V2 rejected: <b class="ok-ink"><span data-fact="rq2a_rej"></span> of <span data-fact="rq2a_checked"></span></b>.</div>
+      </div>
+      <div class="card col a" style="--d:.5;flex:1.25">
+        <div class="label">RQ2b · every number in the evidence × 1.2</div>
+        <div class="meter"><div class="top"><span>Follows the changed excerpt · lookups</span><b data-meter="rq2b_lookup"></b></div><div class="bg"><div class="fg" style="background:var(--r0)" data-w="rq2b_lookup"></div></div></div>
+        <div class="meter"><div class="top"><span>Follows the changed excerpt · calculations</span><b data-meter="rq2b_calc"></b></div><div class="bg"><div class="fg" style="background:var(--r0)" data-w="rq2b_calc"></div></div></div>
+        <div class="meter"><div class="top"><span>Answers from memory · every part</span><b>0%</b></div><div class="bg"><div class="fg" style="background:var(--r0)" data-w0="0"></div></div></div>
+        <div class="f" style="margin-top:22px;border-top:1px solid var(--line);padding-top:20px">
+          <div class="meter"><div class="top"><span>V2 <b style="font-size:21px">detects</b> the change (lookups)</span><b data-meter="rq2b_detect"></b></div><div class="bg"><div class="fg" style="background:var(--aqua)" data-w="rq2b_detect"></div></div></div>
+          <div class="meter" style="margin-bottom:0"><div class="top"><span>V2 <b style="font-size:21px">restores</b> the filing's value (lookups)</span><b data-meter="rq2b_restore"></b></div><div class="bg"><div class="fg" style="background:var(--violet)" data-w="rq2b_restore"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="src">Sources: docs/RESULTS_RQ2.md; docs/RESULTS.md, RQ2b block</div>
+    <aside class="notes">RQ2a: the agent always reports the original figure, never the restatement, and V2 does not wrongly reject true numbers. RQ2b: the model follows the changed excerpt 93-95% of the time and never its memory. Click: V2 detects the change almost always, but fixes it less than half the time: detecting is easier than fixing.</aside>
+  </section>
+
+  <!-- ============================== 13. Robustness ============================== -->
+  <section class="slide" data-section="RQ2 & takeaways" data-speaker="4" data-time="30">
+    <div class="kicker a">Robustness checks</div>
+    <h2 class="a" style="--d:.1">The results are not luck or memory</h2>
+    <div class="row" style="margin-top:56px">
+      <div class="card col a" style="--d:.3"><div class="label">Contamination</div><div class="big"><span class="count" data-tofact="s0" data-dec="1">0</span>%</div><div class="txt" style="margin-top:14px">correct with <b>no retrieval at all</b> (closed book): the model mostly does not know the answers from memory.</div></div>
+      <div class="card col a" style="--d:.45"><div class="label">Stability</div><div class="big"><span class="count" data-to="0" data-dec="1">0</span> pp</div><div class="txt" style="margin-top:14px">spread over <b>3 reruns without the cache</b>: R1-V0 <span data-fact="var_v0"></span>% and R1-V2 <span data-fact="var_v2"></span>% every time.</div></div>
+      <div class="card col a" style="--d:.6"><div class="label">Planted errors</div><div class="big"><span class="count" data-tofact="planted">0</span>/15</div><div class="txt" style="margin-top:14px">errors V2 is designed to catch, <b>all caught</b>; false alarms on clean controls: <b class="ok-ink">0 of 5</b>.</div></div>
+    </div>
+    <div class="src">Sources: docs/RESULTS.md (contamination check); docs/RESULTS_VARIANCE.md; docs/PLANTED_ERRORS.md</div>
+    <aside class="notes">Three quick checks. Closed-book is low, so results are not memorization. Reruns without the cache are identical. On hand-made planted errors, V2 catches everything its checks cover and never raises a false alarm.</aside>
+  </section>
+
+  <!-- ============================== 14. Takeaways ============================== -->
+  <section class="slide" data-section="RQ2 & takeaways" data-speaker="4" data-time="40">
+    <div class="kicker a">Key takeaways</div>
+    <div style="margin-top:48px">
+      <div class="take a" style="--d:.1"><div class="num">1</div><div><div class="h">Better retrieval beats after-the-fact checking</div><div class="s">+40 pp from the agent vs +4 to +14 pp from grounded verification</div></div></div>
+      <div class="take a" style="--d:.3"><div class="num">2</div><div><div class="h">Grounded verification is cheap insurance</div><div class="s">it never broke a correct answer, and adds 1–2 seconds and a fraction of a cent per question</div></div></div>
+      <div class="take a" style="--d:.5"><div class="num">3</div><div><div class="h">Checks need outside evidence</div><div class="s">self-checking with the same model fixed almost nothing</div></div></div>
+      <div class="take a" style="--d:.7"><div class="num">4</div><div><div class="h">Models trust their context: verifiers must catch bad evidence</div><div class="s">and detecting a wrong number is easier than fixing it</div></div></div>
+    </div>
+    <div class="card f" style="margin-top:20px;padding:22px 30px;display:flex;gap:30px;align-items:center">
+      <div class="label" style="margin:0">Limitations</div>
+      <div class="txt" style="font-size:22px">one model · 107 test questions · claim labels made by AI, no human validation · RQ2b FinanceBench part has 14 questions</div>
+    </div>
+    <aside class="notes">Four takeaways, one sentence each. Click for limitations; be upfront about them.</aside>
+  </section>
+
+  <!-- ============================== 15. Thanks ============================== -->
+  <section class="slide" data-section="RQ2 & takeaways" data-speaker="4" data-time="10" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
+    <h1 class="a" style="font-size:110px"><span class="grad">Thank you</span></h1>
+    <div class="sub a" style="--d:.3;margin-top:24px;font-size:32px">Questions?</div>
+    <div class="a" style="--d:.6;margin-top:60px;display:flex;gap:18px;justify-content:center">
+      <span class="pill mono" style="font-size:22px">github.com/pratox1112/finqa-verify</span>
+      <span class="pill mono" style="font-size:22px">uv run streamlit run app/streamlit_app.py</span>
+    </div>
+    <aside class="notes">Point to the repo and the demo command. Backup slides follow for questions.</aside>
+  </section>
+
+  <!-- ============================== Backup ============================== -->
+  <section class="slide" data-section="Backup" data-speaker="-1" data-time="0" data-on="backupGrid">
+    <div class="kicker a">Backup · RQ1</div>
+    <h2 class="a" style="--d:.1">Grid accuracy and planned tests</h2>
+    <div class="row" style="margin-top:30px">
+      <div class="col a" style="--d:.2"><table class="full" id="tGrid"></table></div>
+      <div class="col a" style="--d:.3"><table class="full" id="tTests"></table></div>
+    </div>
+    <div class="src">Source: docs/RESULTS_GRID.md, Tables G-A and G-B</div>
+    <aside class="notes">Backup: full numbers with confidence intervals and Holm-corrected p-values.</aside>
+  </section>
+  <section class="slide" data-section="Backup" data-speaker="-1" data-time="0" data-on="backupRq2">
+    <div class="kicker a">Backup · RQ2b</div>
+    <h2 class="a" style="--d:.1">Context vs memory, and V2 detection, per part</h2>
+    <div class="a" style="--d:.2;margin-top:30px"><table class="full" id="tRq2b"></table></div>
+    <div class="src">Source: docs/RESULTS.md, RQ2b block</div>
+    <aside class="notes">Backup: RQ2b per part. The FinanceBench part has only 14 questions, so its intervals are wide.</aside>
+  </section>
+
+  <div id="progress"></div>
+  <div id="count"></div>
+  <div id="hint">→ next &nbsp;·&nbsp; ← back &nbsp;·&nbsp; N notes &nbsp;·&nbsp; F full screen</div>
+</div>
+<div id="notes"><div class="meta"></div><div class="body"></div></div>
+<div id="tip"></div>
+
+<!-- Every number on the slides, quoted from a committed results file (checked by tests/test_presentation.py). -->
+<script id="facts" type="application/json">
+{
+  "filings":      {"value": 819,   "quote": "all 819 in-scope filin", "source": "PROGRESS.md"},
+  "chunks":       {"value": 182198, "quote": "182,198 chunks", "source": "CONTRIBUTING.md"},
+  "test_n":       {"value": 107,   "quote": "All 107 test questions", "source": "docs/RESULTS_GRID.md"},
+  "R0-V0": {"value": 30.8, "quote": "| R0-V0 | 33/107, 30.8% [22.4–40.2] |", "source": "docs/RESULTS_GRID.md"},
+  "R0-V1": {"value": 31.8, "quote": "| R0-V1 | 34/107, 31.8% [23.4–41.1] |", "source": "docs/RESULTS_GRID.md"},
+  "R0-V2": {"value": 44.9, "quote": "| R0-V2 | 48/107, 44.9% [35.5–54.2] |", "source": "docs/RESULTS_GRID.md"},
+  "R1-V0": {"value": 71.0, "quote": "| R1-V0 | 76/107, 71.0% [62.6–79.4] |", "source": "docs/RESULTS_GRID.md"},
+  "R1-V1": {"value": 71.0, "quote": "| R1-V1 | 76/107, 71.0% [62.6–79.4] |", "source": "docs/RESULTS_GRID.md"},
+  "R1-V2": {"value": 74.8, "quote": "| R1-V2 | 80/107, 74.8% [66.4–83.2] |", "source": "docs/RESULTS_GRID.md"},
+  "t_agent":  {"value": 40.2, "quote": "| R0-V0 → R1-V0 | 107 | 33 | 76 | +40.2 [+30.8, +49.5] | 0 | 43 | 0.0000 | 0.0000 |", "source": "docs/RESULTS_GRID.md"},
+  "t_v2_r0":  {"value": 14.0, "quote": "| R0-V0 → R0-V2 | 107 | 33 | 48 | +14.0 [+7.5, +20.6] | 0 | 15 | 0.0001 | 0.0004 |", "source": "docs/RESULTS_GRID.md"},
+  "t_v2_r1":  {"value": 3.7,  "quote": "| R1-V0 → R1-V2 | 107 | 76 | 80 | +3.7 [+0.9, +7.5] | 0 | 4 | 0.1250 | 0.5000 |", "source": "docs/RESULTS_GRID.md"},
+  "t_v1_r0":  {"value": 0.9,  "quote": "| R0-V0 → R0-V1 | 107 | 33 | 34 | +0.9 [+0.0, +2.8] | 0 | 1 | 1.0000 | 1.0000 |", "source": "docs/RESULTS_GRID.md"},
+  "t_v1_r1":  {"value": 0.0,  "quote": "| R1-V0 → R1-V1 | 107 | 76 | 76 | +0.0 [+0.0, +0.0] | 0 | 0 | 1.0000 | 1.0000 |", "source": "docs/RESULTS_GRID.md"},
+  "t_same":   {"value": 32,   "quote": "| R0-V2 → R1-V2 | 107 | 48 | 80 | +29.9 [+21.5, +38.3] | 0 | 32 | 0.0000 | 0.0000 |", "source": "docs/RESULTS_GRID.md"},
+  "fix_r0":   {"value": 15,   "quote": "Fixed (→ correct): 15. Broken (correct →): 0.", "source": "docs/RESULTS_GRID.md"},
+  "fix_r1":   {"value": 4,    "quote": "Fixed (→ correct): 4. Broken (correct →): 0.", "source": "docs/RESULTS_GRID.md"},
+  "err_R0-V0": {"value": 31, "quote": "| R0-V0 | 0 | 5 | 0 | 8 | 31 | 0 | 7 | 51 |", "source": "docs/RESULTS_GRID.md"},
+  "err_R0-V2": {"value": 26, "quote": "| R0-V2 | 0 | 1 | 0 | 4 | 26 | 0 | 5 | 36 |", "source": "docs/RESULTS_GRID.md"},
+  "err_R1-V0": {"value": 14, "quote": "| R1-V0 | 0 | 3 | 0 | 0 | 14 | 0 | 10 | 27 |", "source": "docs/RESULTS_GRID.md"},
+  "cost_R0-V0": {"value": 0.00510, "quote": "| R0-V0 | 14.44 / 33.94 | 4463 / 6218 | 336 / 825 | 0.5457 / 0.00510 |", "source": "docs/RESULTS_GRID.md"},
+  "cost_R0-V1": {"value": 0.00719, "quote": "| R0-V1 | 20.63 / 55.88 | 6175 / 9138 | 478 / 1458 | 0.7688 / 0.00719 |", "source": "docs/RESULTS_GRID.md"},
+  "cost_R0-V2": {"value": 0.00652, "quote": "| R0-V2 | 15.87 / 54.06 | 4929 / 10210 | 358 / 1411 | 0.6975 / 0.00652 |", "source": "docs/RESULTS_GRID.md"},
+  "cost_R1-V0": {"value": 0.03304, "quote": "| R1-V0 | 40.80 / 73.55 | 25878 / 104304 | 937 / 1816 | 3.5351 / 0.03304 |", "source": "docs/RESULTS_GRID.md"},
+  "cost_R1-V1": {"value": 0.03596, "quote": "| R1-V1 | 46.98 / 84.56 | 29022 / 107373 | 1137 / 2060 | 3.8474 / 0.03596 |", "source": "docs/RESULTS_GRID.md"},
+  "cost_R1-V2": {"value": 0.03384, "quote": "| R1-V2 | 42.90 / 77.14 | 26639 / 104304 | 1023 / 1816 | 3.6209 / 0.03384 |", "source": "docs/RESULTS_GRID.md"},
+  "s0":         {"value": 16.8, "quote": "18/107, 16.8% [10.3–24.3]", "source": "docs/RESULTS.md"},
+  "var_v0":     {"value": 70.0, "quote": "| 70.0% | 0.0 | 0.0 |", "source": "docs/RESULTS_VARIANCE.md"},
+  "var_v2":     {"value": 75.0, "quote": "| 75.0% | 0.0 | 0.0 |", "source": "docs/RESULTS_VARIANCE.md"},
+  "planted":    {"value": 15,   "quote": "| V2 grounded | 15/18 | 15/15 | 13/18 | 0/5 |", "source": "docs/PLANTED_ERRORS.md"},
+  "rq2a_orig":  {"value": 36,   "quote": "| original | 36 | 92% |", "source": "docs/RESULTS_RQ2.md"},
+  "rq2a_rest":  {"value": 0,    "quote": "| restated | 0 | 0% |", "source": "docs/RESULTS_RQ2.md"},
+  "rq2a_rej":   {"value": 0,    "quote": "| **all checks** | **58** | **0** | **0.0%** |", "source": "docs/RESULTS_RQ2.md"},
+  "rq2a_checked": {"value": 58, "quote": "| **all checks** | **58** | **0** | **0.0%** |", "source": "docs/RESULTS_RQ2.md"},
+  "rq2b_lookup":  {"value": 93.5, "quote": "145/155, 93.5% [89.7–96.8]", "source": "docs/RESULTS.md"},
+  "rq2b_calc":    {"value": 95.1, "quote": "97/102, 95.1% [90.2–99.0]", "source": "docs/RESULTS.md"},
+  "rq2b_fb":      {"value": 92.9, "quote": "| FinanceBench (test) | all | 14 | 13/14, 92.9% [78.6–100.0] | 0/14, 0.0% |", "source": "docs/RESULTS.md"},
+  "rq2b_detect":  {"value": 97.2, "quote": "| Lookups | 145 | 141/145, 97.2% [94.5–99.3] |", "source": "docs/RESULTS.md"},
+  "rq2b_restore": {"value": 44.8, "quote": "| 103/145, 71.0% | 65/145 |", "source": "docs/RESULTS.md", "note": "65/145 = 44.8%"},
+  "rq2b_calc_detect": {"value": 100.0, "quote": "| Calculations | 97 | 0/97, 0.0% | 97/97, 100.0% |", "source": "docs/RESULTS.md"},
+  "rq2b_fb_detect":   {"value": 53.8, "quote": "| FinanceBench (test) | 13 | 7/13, 53.8% [23.1–76.9] |", "source": "docs/RESULTS.md"}
+}
+</script>
+
+<script>
+// ---------------------------------------------------------------- setup
+const TEAM = ["Dheepak Karan Elumalai Santhakumari", "Mohammed Ibrahim", "Pratosh Karthikeyan",
+              "Rahul Vishnuvardhana", "Shubh Bharatkumar Panchal"];
+// Who presents each part: edit these names. Index = data-speaker on each slide.
+const SPEAKERS = ["Speaker 1", "Speaker 2", "Speaker 3", "Speaker 4", "Speaker 5"];
+const PARTS = ["Intro", "Architecture", "Example", "Results", "RQ2 & takeaways"];
+
+const F = JSON.parse(document.getElementById("facts").textContent);
+const v = k => F[k].value;
+const stage = document.getElementById("stage");
+const slides = [...document.querySelectorAll(".slide")];
+const tip = document.getElementById("tip");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let cur = 0, step = 0, started = Date.now(), slideStart = Date.now();
+
+document.getElementById("team").innerHTML = TEAM.map(n => `<span class="pill">${n}</span>`).join("");
+document.querySelectorAll("[data-fact]").forEach(el => {
+  const x = v(el.dataset.fact);
+  el.textContent = Number.isInteger(x) && x >= 1000 ? x.toLocaleString("en-US") : String(x);
+});
+document.getElementById("track").innerHTML = PARTS.map(p => `<div data-p="${p}">${p}</div>`).join("");
+
+function fit() {  // keep the 1920 x 1080 stage centred and as large as the window allows
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transformOrigin = "center center";
+  stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+}
+addEventListener("resize", fit); fit();
+
+// ---------------------------------------------------------------- floating numbers
+(function numbers() {
+  const c = document.getElementById("numbers"), g = c.getContext("2d");
+  const words = ["12,645", "$31,213", "(18,568)", "FY2018", "10-K", "Item 8", "in millions", "1.2645e10", "XBRL", "$12.64B",
+                 "+14.0 pp", "71.0%", "182,198", "Q2 FY2023", "(1,234)", "EPS", "$1,577", "44.9%", "net PP&E", "us-gaap"];
+  const ps = Array.from({length: 34}, (_, i) => ({ w: words[i % words.length], x: Math.random() * 1920, y: Math.random() * 1080,
+    s: 14 + Math.random() * 16, vy: -(.12 + Math.random() * .3), a: .018 + Math.random() * .03 }));
+  function draw() {
+    g.clearRect(0, 0, 1920, 1080);
+    for (const p of ps) {
+      g.font = `600 ${p.s}px Consolas, monospace`; g.fillStyle = `rgba(180,200,255,${p.a})`; g.fillText(p.w, p.x, p.y);
+      if (!reduce) { p.y += p.vy; if (p.y < -20) { p.y = 1100; p.x = Math.random() * 1920; } }
+    }
+    if (!reduce) requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ---------------------------------------------------------------- count-ups and meters
+function countUp(el) {
+  const to = el.dataset.tofact ? v(el.dataset.tofact) : +el.dataset.to;
+  const dec = +(el.dataset.dec || 0), t0 = performance.now(), dur = reduce ? 1 : 1400;
+  (function tick(t) {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = (to * e).toFixed(dec);
+    if (p < 1) requestAnimationFrame(tick);
+  })(t0);
+}
+// Animate what is visible in root: an element inside a fragment waits until that fragment is shown.
+function activate(root) {
+  const live = el => { const f = el.closest(".f"); return !f || f.classList.contains("shown"); };
+  root.querySelectorAll(".count").forEach(el => live(el) && countUp(el));
+  root.querySelectorAll("[data-w]").forEach(el => { el.style.width = "0"; if (live(el)) setTimeout(() => el.style.width = v(el.dataset.w) + "%", 150); });
+  root.querySelectorAll("[data-meter]").forEach(el => el.textContent = v(el.dataset.meter).toFixed(1) + "%");
+}
+
+// ---------------------------------------------------------------- tooltip
+function hover(el, title, body) {
+  el.addEventListener("mousemove", e => { tip.innerHTML = `<div class="t">${title}</div>${body}`; tip.style.opacity = 1;
+    tip.style.left = (e.clientX + 16) + "px"; tip.style.top = (e.clientY + 16) + "px"; });
+  el.addEventListener("mouseleave", () => tip.style.opacity = 0);
+}
+const NS = "http://www.w3.org/2000/svg";
+function S(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; }
+const ci = k => F[k].quote.match(/\[([\d.]+)–([\d.]+)\]/).slice(1).map(Number);
+const nOf = k => F[k].quote.match(/(\d+)\/107/)[1];
+
+// ---------------------------------------------------------------- charts
+const charts = {
+  grid(slide) {
+    const svg = slide.querySelector("#gridChart"); svg.innerHTML = "";
+    const W = 1680, H = 660, L = 90, R = 40, T = 150, B = 70, ph = H - T - B;
+    const y = p => T + ph * (1 - p / 100);
+    [0, 25, 50, 75, 100].forEach(t => { S("line", {x1: L, x2: W - R, y1: y(t), y2: y(t), class: t ? "grid-line" : "axis-line"}, svg);
+      S("text", {x: L - 16, y: y(t) + 6, "text-anchor": "end", class: "tick"}, svg).textContent = t + "%"; });
+    // legend
+    [["R0 single-shot RAG", "var(--r0)"], ["R1 agent", "var(--r1)"]].forEach(([n, c], i) => {
+      S("rect", {x: L + i * 300, y: 14, width: 18, height: 18, rx: 4, fill: c}, svg);
+      S("text", {x: L + 28 + i * 300, y: 30, class: "tick", style: "font-size:20px;fill:#c9d2e6"}, svg).textContent = n; });
+    const groups = ["V0", "V1", "V2"], names = {V0: "V0 · no verification", V1: "V1 · self-check", V2: "V2 · grounded"};
+    const gw = (W - L - R) / 3, bw = 150, gap = 6, pos = {};
+    groups.forEach((g, gi) => {
+      const cx = L + gw * gi + gw / 2;
+      S("text", {x: cx, y: H - 28, "text-anchor": "middle", class: "tick", style: "font-size:21px;fill:#c9d2e6;font-weight:650"}, svg).textContent = names[g];
+      ["R0", "R1"].forEach((r, ri) => {
+        const k = `${r}-${g}`, val = v(k), x = cx + (ri ? gap / 2 : -bw - gap / 2), [lo, hi] = ci(k);
+        const bar = S("path", {fill: `var(--${r.toLowerCase()})`, class: "bar"}, svg);
+        const shape = h => `M${x},${y(0)} V${y(0) - h + 4} q0,-4 4,-4 H${x + bw - 4} q4,0 4,4 V${y(0)} Z`;
+        bar.setAttribute("d", shape(0));
+        const target = y(0) - y(val), t0 = performance.now() + 200 + (gi * 2 + ri) * 90;
+        (function grow(t) { const p = Math.max(0, Math.min(1, (t - t0) / (reduce ? 1 : 1100))), e = 1 - Math.pow(1 - p, 3);
+          bar.setAttribute("d", shape(Math.max(4, target * e))); if (p < 1) requestAnimationFrame(grow); })(performance.now());
+        const wx = x + bw / 2;
+        S("line", {x1: wx, x2: wx, y1: y(lo), y2: y(hi), class: "whisker"}, svg);
+        S("line", {x1: wx - 10, x2: wx + 10, y1: y(lo), y2: y(lo), class: "whisker"}, svg);
+        S("line", {x1: wx - 10, x2: wx + 10, y1: y(hi), y2: y(hi), class: "whisker"}, svg);
+        const lab = S("text", {x: wx, y: y(hi) - 14, "text-anchor": "middle", class: "val"}, svg); lab.textContent = "0%";
+        const l0 = performance.now(); (function c(t) { const p = Math.min(1, (t - l0) / (reduce ? 1 : 1300)); lab.textContent = (val * (1 - Math.pow(1 - p, 3))).toFixed(1) + "%"; if (p < 1) requestAnimationFrame(c); })(l0);
+        const hit = S("rect", {x: x - 6, y: T, width: bw + 12, height: ph, fill: "transparent"}, svg);
+        hover(hit, k, `<b>${val.toFixed(1)}%</b> correct (${nOf(k)}/107)<br>95% CI ${lo}–${hi}%`);
+        pos[k] = {x: wx, top: y(hi) - 62};
+      });
+    });
+    setTimeout(() => svg.classList.add("chart-on"), 50);
+    // Callouts above the bar each effect lands on, revealed one per click (fragments).
+    // anchor: which side of the bar the text extends from, so it never crosses a taller bar.
+    const callout = (k, line1, line2, color, anchor) => {
+      const p = pos[k], g = S("g", {class: "anno f"}, svg), x = anchor === "end" ? p.x + bw / 2 : p.x;
+      S("text", {x, y: p.top - 18, "text-anchor": anchor, class: "val", style: `font-size:24px;fill:${color}`}, g).textContent = line1;
+      S("text", {x, y: p.top + 10, "text-anchor": anchor, class: "tick", style: `font-size:19px;fill:${color}`}, g).textContent = line2;
+    };
+    callout("R1-V0", `+${v("t_agent").toFixed(1)} pp`, "the agent vs single-shot RAG", "#ffb38a", "middle");
+    callout("R0-V2", `+${v("t_v2_r0").toFixed(1)} pp from V2`, "significant (Holm p = 0.0004)", "#8fc3ff", "end");
+    callout("R1-V2", `+${v("t_v2_r1").toFixed(1)} pp from V2`, "not significant (Holm p = 0.50)", "#ffb38a", "middle");
+  },
+
+  same(slide) {
+    const svg = slide.querySelector("#euler"); svg.innerHTML = "";
+    // From the paired test R0-V2 -> R1-V2: | A→B | n | A correct | B correct | diff | A only | B only | ...
+    const c = F.t_same.quote.split("|").map(x => x.trim());
+    const nR0 = +c[3], nR1 = +c[4], onlyR0 = +c[6], onlyR1 = +c[7];
+    const big = Math.sqrt(nR1) * 26, small = Math.sqrt(nR0) * 26, cx = 300, cy = 280, ix = cx - big + small + 8;
+    const outer = S("circle", {cx, cy, r: 0, fill: "rgba(231,102,36,.16)", stroke: "var(--r1)", "stroke-width": 3}, svg);
+    const inner = S("circle", {cx: ix, cy, r: 0, fill: "rgba(51,140,237,.28)", stroke: "var(--r0)", "stroke-width": 3}, svg);
+    setTimeout(() => outer.setAttribute("r", big), 120); setTimeout(() => inner.setAttribute("r", small), 650);
+    const t = (x, y, s, txt, fill = "#eef2fa", w = 750, anchor = "middle") => { const e = S("text", {x, y, "text-anchor": anchor, style: `font-size:${s}px;font-weight:${w};fill:${fill}`}, svg); e.textContent = txt; return e; };
+    t(ix, cy - 4, 60, String(nR0)); t(ix, cy + 32, 20, "right with both", "#c9d2e6", 600);
+    S("line", {x1: cx + big - 40, y1: cy, x2: cx + big + 26, y2: cy, stroke: "#c9d2e6", "stroke-width": 2}, svg);
+    t(cx + big + 34, cy + 6, 52, "+" + onlyR1, "#ffb38a", 780, "start"); t(cx + big + 34, cy + 38, 19, "only agent + V2", "#c9d2e6", 600, "start");
+    t(cx, 28, 23, `${onlyR0} questions right only with RAG + V2`, "#53c556", 700);
+    t(cx + 30, cy + big + 46, 20, "questions answered correctly: R1-V2 (orange) contains R0-V2 (blue)", "#9aa6bf", 600);
+    const hit = S("circle", {cx, cy, r: big, fill: "transparent"}, svg);
+    hover(hit, "R0-V2 vs R1-V2", `R0-V2 correct: ${nR0} · R1-V2 correct: ${nR1}<br>Only R0-V2: ${onlyR0} · only R1-V2: ${onlyR1}`);
+    // Dumbbells: wrong answers by error type, before -> after. Columns of Figure G-1 (a):
+    // | cell | wrong_period | wrong_unit_or_scale | wrong_line_item | arithmetic | retrieval_miss | ...
+    const col = (k, i) => +F["err_" + k].quote.split("|")[i].trim();
+    const UNIT = 3, ARITH = 5, MISS = 6;
+    const rows = [
+      ["Retrieval misses · the agent", col("R0-V0", MISS), col("R1-V0", MISS), "R0-V0 → R1-V0"],
+      ["Scale or unit slips · V2 on RAG", col("R0-V0", UNIT), col("R0-V2", UNIT), "R0-V0 → R0-V2"],
+      ["Arithmetic slips · V2 on RAG", col("R0-V0", ARITH), col("R0-V2", ARITH), "R0-V0 → R0-V2"],
+    ];
+    const d = slide.querySelector("#dumb"), max = 35;
+    d.innerHTML = rows.map(([n, a, b, how]) => `<div>${n}<div style="font-size:16px;color:var(--ink-3)">${how}</div></div>
+      <div class="track" data-a="${a}" data-b="${b}" title=""><div class="base"></div><div class="seg" style="left:${a / max * 100}%;width:0"></div>
+      <div class="pt" style="left:${a / max * 100}%;background:#6b7690"><span>${a}</span></div><div class="pt b" style="left:${a / max * 100}%;background:var(--good-ink)"><span>${b}</span></div></div>`).join("");
+    d.querySelectorAll(".track").forEach((tr, i) => hover(tr, rows[i][3], `${rows[i][0]}: <b>${rows[i][1]} → ${rows[i][2]}</b> wrong answers`));
+  },
+  sameStep(slide) {
+    slide.querySelectorAll("#dumb .track").forEach(tr => { const a = +tr.dataset.a, b = +tr.dataset.b, max = 35;
+      tr.querySelector(".pt.b").style.left = b / max * 100 + "%";
+      const seg = tr.querySelector(".seg"); seg.style.left = b / max * 100 + "%"; seg.style.width = (a - b) / max * 100 + "%";
+      seg.style.background = "linear-gradient(90deg, var(--good-ink), #6b7690)"; });
+  },
+
+  cost(slide) {
+    const cells = ["R0-V0", "R0-V1", "R0-V2", "R1-V0", "R1-V1", "R1-V2"];
+    const lat = k => +F["cost_" + k].quote.split("|")[2].trim().split(" / ")[0];
+    const hbars = (svg, val, fmt, max, unitNote) => {
+      svg.innerHTML = ""; const W = 800, L = 120, R = 120, rowH = 72, T = 20;
+      const x = q => L + (W - L - R) * q / max;
+      S("line", {x1: L, x2: L, y1: T - 6, y2: T + rowH * 6, class: "axis-line"}, svg);
+      cells.forEach((k, i) => {
+        const yy = T + i * rowH + (i >= 3 ? 14 : 0), r = k.slice(0, 2).toLowerCase(), q = val(k);
+        S("text", {x: L - 16, y: yy + 34, "text-anchor": "end", class: "tick", style: "font-size:20px;fill:#c9d2e6;font-weight:650"}, svg).textContent = k;
+        const bar = S("rect", {x: L, y: yy + 10, height: 40, width: 0, rx: 4, fill: `var(--${r})`, class: "bar"}, svg);
+        setTimeout(() => bar.setAttribute("width", Math.max(4, x(q) - L)), 120 + i * 90);
+        const lab = S("text", {x: x(q) + 12, y: yy + 38, class: "val", style: "font-size:22px"}, svg); lab.textContent = fmt(q);
+        lab.style.opacity = 0; lab.style.transition = "opacity .6s 1s"; setTimeout(() => lab.style.opacity = 1, 30);
+        hover(bar, k, unitNote(k, q));
+      });
+    };
+    hbars(slide.querySelector("#costChart"), k => v("cost_" + k) * 1000, q => "$" + q.toFixed(2), 40,
+      (k, q) => `Estimated <b>$${(q / 1000).toFixed(5)}</b> per question<br>($${q.toFixed(2)} per 1,000)`);
+    hbars(slide.querySelector("#latChart"), lat, q => q.toFixed(1) + " s", 50,
+      (k, q) => `Median <b>${q.toFixed(2)} s</b> per question, draft plus verification`);
+    const per1k = k => v("cost_" + k) * 1000, add = (a, b) => (per1k(b) - per1k(a)).toFixed(2);
+    const sec = (a, b) => (lat(b) - lat(a)).toFixed(1);
+    slide.querySelector("#costNote").innerHTML =
+      `<b>V2 adds</b> $${add("R0-V0", "R0-V2")} (RAG) and $${add("R1-V0", "R1-V2")} (agent) per 1,000 questions, and ` +
+      `${sec("R0-V0", "R0-V2")} s / ${sec("R1-V0", "R1-V2")} s per question. ` +
+      `<span style="color:var(--ink-2)">Self-check (V1) costs more than V2 and fixed almost nothing.</span>`;
+  },
+
+  example() { playExample(); },
+
+  backupGrid(slide) {
+    const cells = ["R0-V0", "R0-V1", "R0-V2", "R1-V0", "R1-V1", "R1-V2"];
+    slide.querySelector("#tGrid").innerHTML = "<tr><th>Cell</th><th>Correct, 95% CI</th></tr>" +
+      cells.map(k => `<tr><td>${k}</td><td>${F[k].quote.split("|")[2].trim()}</td></tr>`).join("");
+    const tests = [["t_agent", "R0-V0 → R1-V0"], ["t_v2_r0", "R0-V0 → R0-V2"], ["t_v2_r1", "R1-V0 → R1-V2"], ["t_v1_r0", "R0-V0 → R0-V1"], ["t_v1_r1", "R1-V0 → R1-V1"], ["t_same", "R0-V2 → R1-V2"]];
+    slide.querySelector("#tTests").innerHTML = "<tr><th>Comparison</th><th>Δ pp [95% CI]</th><th>Holm p</th></tr>" +
+      tests.map(([k, n]) => { const c = F[k].quote.split("|"), p = c[9].trim();
+        return `<tr><td>${n}</td><td>${c[5].trim()}</td><td>${p === "0.0000" ? "&lt; 0.0001" : p}</td></tr>`; }).join("");
+  },
+  backupRq2(slide) {
+    const rows = [["Lookups", "rq2b_lookup", "rq2b_detect"], ["Calculations", "rq2b_calc", "rq2b_calc_detect"], ["FinanceBench (test)", "rq2b_fb", "rq2b_fb_detect"]];
+    const pick = (k, re) => (F[k].quote.match(re) || [""])[0];
+    slide.querySelector("#tRq2b").innerHTML = "<tr><th>Part</th><th>Follows the changed excerpt</th><th>V2 detection</th></tr>" +
+      rows.map(([n, a, b]) => `<tr><td>${n}</td><td>${pick(a, /\d+\/\d+, [\d.]+%( \[[\d.–]+\])?/)}</td><td>${n === "Calculations" ? "0/97 on the answer · 97/97, 100.0% on an input" : pick(b, /\d+\/\d+, [\d.]+%( \[[\d.–]+\])?/) + " (the answer)"}</td></tr>`).join("");
+  },
+};
+
+// ---------------------------------------------------------------- example frame control
+// example.html plays the worked example when told to; if it is still loading, it plays on load.
+const exframe = document.getElementById("exframe");
+let exReady = false;
+exframe.addEventListener("load", () => { exReady = true; if (slides[cur].dataset.on === "example") playExample(); });
+function playExample() { if (exReady) exframe.contentWindow.postMessage("play", "*"); }
+document.getElementById("exReplay").addEventListener("click", e => { e.stopPropagation(); playExample(); });
+
+// ---------------------------------------------------------------- navigation
+const frags = s => [...s.querySelectorAll(".f")];
+function show(n, st = 0, dir = 1) {
+  n = Math.max(0, Math.min(slides.length - 1, n));
+  const changed = n !== cur || !slides[n].classList.contains("active");
+  if (changed) {
+    const old = slides[cur];
+    if (old && old !== slides[n]) { old.classList.remove("active"); if (old.dataset.on === "example") document.getElementById("exframe").contentWindow.postMessage("stop", "*"); }
+    slides.forEach((s, i) => s.classList.toggle("past", i < n));
+    cur = n; const s = slides[n];
+    s.classList.remove("past"); void s.offsetWidth; s.classList.add("active");
+    frags(s).forEach(f => f.classList.remove("shown"));
+    if (s.dataset.on && charts[s.dataset.on]) charts[s.dataset.on](s);
+    activate(s); slideStart = Date.now();
+  }
+  const fs = frags(slides[cur]);
+  step = Math.max(0, Math.min(st, fs.length));
+  fs.forEach((f, i) => f.classList.toggle("shown", i < step));
+  if (slides[cur].dataset.on === "same" && step >= 1) charts.sameStep(slides[cur]);
+  fs.slice(0, step).forEach(f => activate(f));
+  chrome();
+}
+function next() { const fs = frags(slides[cur]); if (step < fs.length) show(cur, step + 1); else if (cur < slides.length - 1) show(cur + 1, 0); }
+function prev() { if (step > 0) show(cur, step - 1); else if (cur > 0) show(cur - 1, frags(slides[cur - 1]).length, -1); }
+function chrome() {
+  const s = slides[cur], sp = +s.dataset.speaker, main = slides.filter(x => x.dataset.section !== "Backup").length;
+  document.getElementById("speaker").innerHTML = sp >= 0 ? `<span class="who">${SPEAKERS[sp]}</span> ${s.dataset.section}` : "Backup";
+  document.querySelectorAll("#track div").forEach(d => d.classList.toggle("on", d.dataset.p === s.dataset.section));
+  document.getElementById("progress").style.width = Math.min(100, (cur + 1) / main * 100) + "%";
+  document.getElementById("count").textContent = s.dataset.section === "Backup" ? `backup ${cur + 1 - main}` : `${cur + 1} / ${main}`;
+  history.replaceState(null, "", "#/" + (cur + 1));
+  notes();
+}
+function notes() {
+  const s = slides[cur], n = document.getElementById("notes");
+  const el = (Date.now() - started) / 1000, sl = (Date.now() - slideStart) / 1000, fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  n.querySelector(".meta").innerHTML = `<span>Slide <b>${cur + 1}</b></span><span>Target <b>${s.dataset.time}s</b></span><span>On this slide <b>${fmt(sl)}</b></span><span>Total <b>${fmt(el)}</b> of 10:00</span><span>T resets the timer</span>`;
+  n.querySelector(".body").textContent = (s.querySelector(".notes") || {}).textContent || "";
+}
+setInterval(() => { if (document.getElementById("notes").classList.contains("open")) notes(); }, 1000);
+
+addEventListener("keydown", e => {
+  const k = e.key;
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(k)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); prev(); }
+  else if (k === "Home") show(0); else if (k === "End") show(slides.length - 1);
+  else if (k === "n" || k === "N") document.getElementById("notes").classList.toggle("open");
+  else if (k === "f" || k === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else if (k === "t" || k === "T") { started = Date.now(); slideStart = Date.now(); notes(); }
+  document.getElementById("hint").style.opacity = 0;
+});
+stage.addEventListener("click", e => { if (e.target.closest("button, a, iframe")) return; (e.clientX < innerWidth * .25 ? prev : next)(); document.getElementById("hint").style.opacity = 0; });
+setTimeout(() => document.getElementById("hint").style.opacity = 0, 6000);
+
+const m = location.hash.match(/#\/(\d+)/);
+show(m ? +m[1] - 1 : 0);
+</script>
+</body>
+</html>

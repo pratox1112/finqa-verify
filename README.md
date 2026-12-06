@@ -74,8 +74,9 @@ Caveats are listed in each results file. The claim-level error types rest on AI 
 4. [Serving the model](#serving-the-model)
 5. [Reproduce the tables](#reproduce-the-tables)
 6. [Demo](#demo)
-7. [Checks](#checks)
-8. [Project documents](#project-documents)
+7. [Presentation](#presentation)
+8. [Checks](#checks)
+9. [Project documents](#project-documents)
 
 ## Setup
 
@@ -269,6 +270,10 @@ uv run streamlit run app/streamlit_app.py
 ```
 
 Works from a fresh clone. It replays saved answers from the committed `app/demo_bundle.json` (dev split and RQ2a only, never the test split), with each number's verification badge and the cited filing excerpts. Asking a new question live also needs `VLLM_BASE_URL` and the index in `data/chroma/`. Optional market data comes from yfinance and is for the demo only, never used in an experiment.
+
+## Presentation
+
+The 10-minute talk is a web page: [presentation/index.html](presentation/index.html), published at https://pratox1112.github.io/finqa-verify/. Open it in a browser (no install). Keys: → or space for the next step, ← to go back, N for speaker notes, F for full screen, T to restart the timer. Every number on the slides is quoted from a committed results file and checked by `tests/test_presentation.py`.
 
 ## Checks
 
