@@ -234,7 +234,7 @@ Each runner downloads their own copy of the model and runs their own vLLM server
 
 | ID | Task | Status | Owner | Branch / PR | Updated | Notes |
 |---|---|---|---|---|---|---|
-| P11.1 | README | todo | | | | |
+| P11.1 | README | done | Pratosh Karthikeyan | [#54](https://github.com/pratox1112/finqa-verify/pull/54) | 2026-12-06 | `README.md`: title, tool badges, a results-at-a-glance table (every number from the committed results files, each row linked to its source), setup, every environment variable, getting or building the data, serving the frozen model (Slurm or a rented GPU), and the exact commands behind every results file: one-command regeneration from the published runs (`uv run finqa report`) and the full rerun per report, RQ2b included. States that the midterm report reads its two pinned runs by name. `.env.example` gains `VLLM_BASE_URL` and `VLLM_API_KEY`. `tests/test_readme.py` checks every config, file, module, report name and link the README cites exists |
 | P11.2 | Reproducibility package | todo | | | | |
 | P11.3 | Final report | todo | | | | |
 | P11.4 | Presentation | todo | | | | |
@@ -363,3 +363,4 @@ One line per merged PR or completed session, newest at the bottom: `YYYY-MM-DD �
 - 2026-12-05 · Pratosh Karthikeyan · P10.1 · market-data MCP server (demo only) with timestamped call log, 15 unit tests and 1 live integration test; yfinance and mcp added · https://github.com/pratox1112/finqa-verify/pull/51
 - 2026-12-05 · Pratosh Karthikeyan · P10.2 · Streamlit demo: saved examples from a committed bundle (59 real answers), badges, EDGAR citations, market-data toggle, optional live R1+V2 mode; 22 tests incl. a headless app run; streamlit added · https://github.com/pratox1112/finqa-verify/pull/52
 - 2026-12-06 · Pratosh Karthikeyan · G10 · demo started from a fresh clone of main (after #52) with `uv run streamlit run app/streamlit_app.py`; saved answers, badges and tables shown; Gate 10 closed, Phase 10 complete · https://github.com/pratox1112/finqa-verify/pull/53
+- 2026-12-06 · Pratosh Karthikeyan · P11.1 · README with setup, environment variables, data, model serving and the commands behind every results file; `.env.example` completed; 72 README checks in tests/test_readme.py · https://github.com/pratox1112/finqa-verify/pull/54
