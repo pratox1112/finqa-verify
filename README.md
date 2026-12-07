@@ -273,7 +273,7 @@ Works from a fresh clone. It replays saved answers from the committed `app/demo_
 
 ## Presentation
 
-The 10-minute talk is a web page: [presentation/index.html](presentation/index.html), published at https://pratox1112.github.io/finqa-verify/. Open it in a browser (no install). Keys: → or space for the next step, ← to go back, N for speaker notes, F for full screen, T to restart the timer. Every number on the slides is quoted from a committed results file and checked by `tests/test_presentation.py`.
+The 12-minute talk is a web page: [presentation/index.html](presentation/index.html), published at https://pratox1112.github.io/finqa-verify/. Open it in a browser (no install). Keys: → or space for the next step, ← to go back, N for speaker notes, F for full screen, T to restart the timer. Every number on the slides is quoted from a committed results file and checked by `tests/test_presentation.py`.
 
 ## Checks
 
