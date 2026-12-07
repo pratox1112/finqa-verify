@@ -377,22 +377,28 @@ function render(t) {
 window.render = render;
 
 // Player for the deck (index.html, the worked-example slide): "play" runs the scenes from the
-// question to the answer (t = 5 s to 55 s) at 1.25x, about 40 seconds; "stop" pauses.
+// question to the answer (t = 5 s to 55 s) at 0.8x, about 62 seconds; "pause" holds the current
+// frame and "resume" continues from it; "stop" goes back to the start. The player tells the deck
+// whether it is playing, so the deck's Pause / Continue button shows the right label.
 // Opened on its own, it plays the full 60 seconds once.
-const FROM = 5.2, TO = 55, SPEED = 1.25;
-let raf = null;
+const FROM = 5.2, TO = 55, SPEED = 0.8;
+let raf = null, tNow = FROM, playing = false;
+function tell() { if (window.parent !== window) parent.postMessage({ex: "state", playing, ended: tNow >= TO}, "*"); }
 function play(from, to, speed) {
-  cancelAnimationFrame(raf);
+  cancelAnimationFrame(raf); playing = true; tell();
   const t0 = performance.now();
   (function frame(now) {
     const t = Math.min(to, from + (now - t0) / 1000 * speed);
-    render(t);
-    if (t < to) raf = requestAnimationFrame(frame);
+    tNow = t; render(t);
+    if (t < to) raf = requestAnimationFrame(frame); else { playing = false; tell(); }
   })(t0);
 }
+function pause() { cancelAnimationFrame(raf); playing = false; tell(); }
 addEventListener("message", e => {
   if (e.data === "play") play(FROM, TO, SPEED);
-  else if (e.data === "stop") { cancelAnimationFrame(raf); render(FROM); }
+  else if (e.data === "pause") pause();
+  else if (e.data === "resume") { if (tNow >= TO) play(FROM, TO, SPEED); else play(tNow, TO, SPEED); }
+  else if (e.data === "stop") { pause(); tNow = FROM; render(FROM); tell(); }
 });
 if (window.parent === window) play(0, DURATION, 1); else render(FROM);
 </script>
