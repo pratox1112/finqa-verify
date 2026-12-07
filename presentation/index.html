@@ -633,7 +633,7 @@ IF ASKED:
 • Round two fixes claim · "revised" badge · badges describe checks, not correctness
 • Hand-off: results speaker, how often across all 107 test questions
 
-SAY (start as the animation starts; press Replay if it does not; Pause or the P key holds a step, Continue goes on). Steps 1 to 5 keep pace with the stage bar:
+SAY (start as the animation starts; press Replay if it does not; Pause, the P key or a click on the animation holds a step; Continue or another click goes on). Steps 1 to 5 keep pace with the stage bar:
 Step 1: This is the same Boeing question, replayed from a saved development-split answer. A user types it into our Streamlit page; behind it runs the agent with V2.
 Step 2: The agent loops: the model picks a tool call, sees the result, and repeats.
 Step 3: resolve_company turns "Boeing" into its SEC identifier. search_filings looks for net property, plant and equipment. It is filtered to Boeing's 2018 10-K, Item 8; the top five excerpts become the evidence: gross PP&amp;E of 31,213 and accumulated depreciation of 18,568, in millions.
@@ -1292,7 +1292,10 @@ const charts = {
 // example.html plays the worked example when told to; if it is still loading, it plays on load.
 const exframe = document.getElementById("exframe");
 let exReady = false;
-exframe.addEventListener("load", () => { exReady = true; if (slides[cur].dataset.on === "example") playExample(); });
+function exLoaded() { if (exReady) return; exReady = true; if (slides[cur].dataset.on === "example") playExample(); }
+exframe.addEventListener("load", exLoaded);
+// the frame may finish loading before this script runs (cached pages, Safari): check it directly too
+try { if (exframe.contentDocument && exframe.contentDocument.readyState === "complete" && exframe.contentWindow.render) exLoaded(); } catch (err) {}
 function playExample() { if (exReady) exframe.contentWindow.postMessage("play", "*"); }
 document.getElementById("exReplay").addEventListener("click", e => { e.stopPropagation(); playExample(); });
 // Pause / Continue: the frame reports whether it is playing; the button sends pause or resume.
@@ -1301,7 +1304,10 @@ let exPlaying = false;
 function toggleExample() { if (exReady) exframe.contentWindow.postMessage(exPlaying ? "pause" : "resume", "*"); }
 exPause.addEventListener("click", e => { e.stopPropagation(); toggleExample(); });
 addEventListener("message", e => {
-  if (e.source !== exframe.contentWindow || !e.data || e.data.ex !== "state") return;
+  if (e.source !== exframe.contentWindow || !e.data) return;
+  if (e.data.ex === "key") { exframe.blur(); window.focus(); dispatchEvent(new KeyboardEvent("keydown", {key: e.data.key})); return; }
+  if (e.data.ex !== "state") return;
+  if (!exReady) exLoaded();
   exPlaying = e.data.playing;
   exPause.textContent = e.data.playing ? "❚❚ Pause" : e.data.ended ? "▶ Play again" : "▶ Continue";
 });

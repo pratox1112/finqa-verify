@@ -400,7 +400,19 @@ addEventListener("message", e => {
   else if (e.data === "resume") { if (tNow >= TO) play(FROM, TO, SPEED); else play(tNow, TO, SPEED); }
   else if (e.data === "stop") { pause(); tNow = FROM; render(FROM); tell(); }
 });
-if (window.parent === window) play(0, DURATION, 1); else render(FROM);
+// Inside the deck, clicking or tapping the animation pauses or continues it, and so do P and the
+// space bar while the animation has the keyboard focus; every other key goes on to the deck, so
+// the arrow keys still change slides after the animation has been clicked.
+function toggle() { if (playing) pause(); else if (tNow >= TO) play(FROM, TO, SPEED); else play(tNow, TO, SPEED); }
+if (window.parent !== window) {
+  document.addEventListener("click", toggle);
+  addEventListener("keydown", e => {
+    if (e.key === "p" || e.key === "P" || e.key === " ") { e.preventDefault(); toggle(); }
+    else { e.preventDefault(); parent.postMessage({ex: "key", key: e.key}, "*"); }
+  });
+  document.body.style.cursor = "pointer";
+}
+if (window.parent === window) play(0, DURATION, 1); else { render(FROM); tell(); }
 </script>
 </body>
 </html>
