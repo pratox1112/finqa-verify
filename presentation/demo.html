@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo video: Numerically Reliable Financial Question Answering</title>
+<style>
+  :root { --bg: #FAFBFE; --surface: #FFFFFF; --line: #E3E7EF; --ink: #0B1220; --ink-2: #475569; --blue: #2563EB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
+  main { max-width: 1100px; margin: 0 auto; padding: 40px 24px 56px; }
+  h1 { font-size: clamp(26px, 3.4vw, 38px); margin: 0 0 6px; letter-spacing: -.01em; }
+  .kicker { color: var(--ink-2); font-size: 15px; font-weight: 600; margin-bottom: 18px; }
+  p { color: var(--ink-2); max-width: 70ch; margin: 0 0 18px; }
+  video { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line);
+    background: #fff; box-shadow: 0 10px 30px rgba(16,24,40,.08); }
+  ul { color: var(--ink-2); padding-left: 20px; margin: 22px 0; }
+  li { margin: 4px 0; }
+  nav { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+  nav a { display: inline-flex; align-items: center; padding: 9px 18px; border-radius: 999px; font-weight: 600; font-size: 15px;
+    text-decoration: none; color: var(--blue); background: var(--surface); border: 1px solid var(--line); }
+  nav a:hover, nav a:focus-visible { border-color: var(--blue); }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">EECE5668 · Large Language Models · Fall '26 · Demo</div>
+  <h1>Demo video: the Streamlit app</h1>
+  <p>A silent walkthrough of the demo app (about 54 seconds). It replays saved answers. Nothing in the video calls a model live.</p>
+  <video width="1280" height="720" poster="demo-poster.jpg" controls preload="metadata" playsinline muted aria-describedby="demo-steps">
+    <source src="demo.webm" type="video/webm">
+    Your browser cannot play this WebM video. <a href="demo.webm">Download it</a> instead.
+  </video>
+  <ul id="demo-steps">
+    <li><b>Ask a question:</b> the live tab. Live answering was off on the recording computer, so the app points to the saved answers.</li>
+    <li><b>Explore saved answers, FinanceBench:</b> a question about PayPal, the answer with a badge on each number, the FinanceBench gold answer, and the cited balance sheet with the cited cells highlighted.</li>
+    <li><b>Explore saved answers, restated figures (RQ2a):</b> two filings report different values for the same figure because the company later restated it (here, 3M revenue).</li>
+    <li><b>How it works:</b> what the badges mean and the three checks.</li>
+  </ul>
+  <p>To run the app yourself, see the README in the repository: <code>uv run streamlit run app/streamlit_app.py</code>.</p>
+  <nav>
+    <a href="index.html#/18">← Back to the presentation</a>
+    <a href="https://github.com/pratox1112/finqa-verify">Repository</a>
+  </nav>
+</main>
+</body>
+</html>

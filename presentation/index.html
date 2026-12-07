@@ -15,14 +15,16 @@
 -->
 <style>
   :root {
-    --bg: #0B1020; --surface: #131a2c; --surface-2: #1a2338; --line: #26304a; --line-soft: #1e2740;
-    --ink: #EEF2FA; --ink-2: #9AA6BF; --ink-3: #6B7690;
-    --r0: #338ced; --r1: #e76624; --aqua: #00a888; --violet: #9887ef;
-    --good: #0aac23; --good-ink: #53c556; --bad: #dc3c3d; --bad-ink: #f07a7b;
-    --glow: rgba(51, 140, 237, .35);
+    --bg: #FAFBFE; --surface: #FFFFFF; --surface-2: #F4F6FB; --line: #E3E7EF; --line-soft: #EEF1F6;
+    --ink: #0B1220; --ink-2: #475569; --ink-3: #5B677C;
+    --r0: #2563EB; --r1: #EA580C; --aqua: #0D9488; --violet: #7C3AED;
+    --good: #16A34A; --good-ink: #15803D; --bad: #DC2626; --bad-ink: #B91C1C;
+    --glow: rgba(37, 99, 235, .22);
+    --grad: linear-gradient(90deg, #2563EB, #7C3AED 50%, #EA580C); --grad-deep: linear-gradient(90deg, #1D4ED8, #6D28D9 50%, #C2410C);
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px rgba(16, 24, 40, .06);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; background: #05080f; overflow: hidden;
+  html, body { width: 100%; height: 100%; background: #EDF0F6; overflow: hidden;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
   .mono { font-family: "Cascadia Mono", ui-monospace, Consolas, monospace; }
 
@@ -30,10 +32,10 @@
   #stage { position: absolute; width: 1920px; height: 1080px; left: 50%; top: 50%;
     transform-origin: 0 0; background: var(--bg); overflow: hidden; }
   #bg { position: absolute; inset: 0; }
-  .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .35; animation: drift 26s ease-in-out infinite alternate; }
-  .orb.o1 { width: 760px; height: 760px; background: #1d3f8f; left: -200px; top: -260px; }
-  .orb.o2 { width: 620px; height: 620px; background: #6b2f1a; right: -180px; bottom: -240px; animation-duration: 32s; opacity: .28; }
-  .orb.o3 { width: 420px; height: 420px; background: #0c5c50; left: 55%; top: 40%; animation-duration: 38s; opacity: .18; }
+  .orb { position: absolute; border-radius: 50%; filter: blur(110px); opacity: .13; animation: drift 26s ease-in-out infinite alternate; }
+  .orb.o1 { width: 760px; height: 760px; background: #2563EB; left: -200px; top: -260px; }
+  .orb.o2 { width: 620px; height: 620px; background: #EA580C; right: -180px; bottom: -240px; animation-duration: 32s; opacity: .10; }
+  .orb.o3 { width: 420px; height: 420px; background: #7C3AED; left: 55%; top: 40%; animation-duration: 38s; opacity: .08; }
   @keyframes drift { to { transform: translate(120px, 80px) scale(1.12); } }
   #numbers { position: absolute; inset: 0; }
 
@@ -54,12 +56,13 @@
   .f { opacity: 0; transform: translateY(18px); transition: opacity .55s cubic-bezier(.2,.7,.2,1), transform .55s cubic-bezier(.2,.7,.2,1); }
   .f.shown { opacity: 1; transform: none; }
 
-  .kicker { font-size: 22px; letter-spacing: 4px; text-transform: uppercase; color: var(--r0); font-weight: 700; margin-bottom: 18px; }
+  .kicker { font-size: 22px; letter-spacing: 4px; text-transform: uppercase; font-weight: 700; margin-bottom: 18px;
+    width: fit-content; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
   h1 { font-size: 64px; font-weight: 780; letter-spacing: -1px; line-height: 1.08; }
   h2 { font-size: 54px; font-weight: 760; letter-spacing: -.8px; line-height: 1.1; margin-bottom: 14px; }
   .sub { font-size: 28px; color: var(--ink-2); line-height: 1.45; max-width: 1500px; }
-  .grad { background: linear-gradient(90deg, #6fb2ff, #9887ef 45%, #ff9a63); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .card { background: rgba(19, 26, 44, .82); border: 1px solid var(--line); border-radius: 22px; padding: 30px 34px; backdrop-filter: blur(8px); }
+  .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card { background: rgba(255, 255, 255, .9); border: 1px solid var(--line); border-radius: 22px; padding: 30px 34px; backdrop-filter: blur(8px); box-shadow: var(--shadow); }
   .row { display: flex; gap: 30px; }
   .col { flex: 1; min-width: 0; }
   .label { font-size: 17px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-3); font-weight: 700; margin-bottom: 12px; }
@@ -79,94 +82,161 @@
   #speaker .who { color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); padding: 5px 14px; border-radius: 999px; letter-spacing: 1px; }
   #track { position: absolute; right: 120px; top: 40px; display: flex; gap: 8px; z-index: 5; }
   #track div { font-size: 15px; font-weight: 700; color: var(--ink-3); padding: 6px 14px; border-radius: 999px; border: 1px solid transparent; transition: all .4s; }
-  #track div.on { color: var(--ink); border-color: var(--line); background: var(--surface-2); }
-  #progress { position: absolute; left: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, var(--r0), var(--violet), var(--r1)); transition: width .6s cubic-bezier(.2,.7,.2,1); z-index: 5; }
+  #track div.on { color: #fff; border-color: transparent; background: var(--grad-deep); box-shadow: 0 4px 14px rgba(109, 40, 217, .22); }
+  #progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--grad); transition: width .6s cubic-bezier(.2,.7,.2,1); z-index: 5; }
   #count { position: absolute; right: 120px; bottom: 56px; font-size: 18px; color: var(--ink-3); z-index: 5; }
   #hint { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); font-size: 20px; color: var(--ink-2);
-    background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 22px; z-index: 6; transition: opacity 1s; }
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 22px; z-index: 6; transition: opacity 1s; box-shadow: var(--shadow); }
 
   /* Notes drawer (N) */
-  #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 40vh; background: #0f1524f2; border-top: 1px solid var(--line);
+  #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 40vh; background: rgba(255, 255, 255, .97); border-top: 1px solid var(--line); box-shadow: 0 -10px 30px rgba(16, 24, 40, .08);
     color: var(--ink); font-size: 18px; line-height: 1.5; padding: 18px 26px 22px; transform: translateY(100%); transition: transform .35s; z-index: 50; overflow: auto; }
   #notes.open { transform: none; }
+  #notes .body { white-space: pre-line; }
   #notes .meta { display: flex; gap: 24px; color: var(--ink-2); font-size: 15px; margin-bottom: 8px; }
   #notes .meta b { color: var(--ink); }
 
   /* Tooltip */
-  #tip { position: fixed; pointer-events: none; background: #0f1524; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
-    font-size: 15px; color: var(--ink); opacity: 0; transition: opacity .15s; z-index: 60; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: 340px; }
+  #tip { position: fixed; pointer-events: none; background: #FFFFFF; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+    font-size: 15px; color: var(--ink); opacity: 0; transition: opacity .15s; z-index: 60; box-shadow: 0 10px 30px rgba(16,24,40,.12); max-width: 340px; }
   #tip .t { color: var(--ink-2); font-size: 13px; margin-bottom: 4px; }
 
   /* Charts */
   svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  .grid-line { stroke: #232c44; stroke-width: 1; }
-  .axis-line { stroke: #3a4560; stroke-width: 1; }
+  .grid-line { stroke: #E6E9F0; stroke-width: 1; }
+  .axis-line { stroke: #B8C0CE; stroke-width: 1; }
   .tick { fill: var(--ink-3); font-size: 17px; font-variant-numeric: tabular-nums; }
   .val { fill: var(--ink); font-size: 26px; font-weight: 750; }
   .bar { transition: height 1.2s cubic-bezier(.2,.8,.2,1), y 1.2s cubic-bezier(.2,.8,.2,1), width 1.2s cubic-bezier(.2,.8,.2,1); cursor: default; }
-  .whisker { stroke: #c7d0e3; stroke-width: 2; opacity: 0; transition: opacity .6s 1s; }
-  .chart-on .whisker { opacity: .8; }
+  .whisker { stroke: #1E293B; stroke-width: 2; opacity: 0; transition: opacity .6s 1s; }
+  .chart-on .whisker { opacity: .7; }
   .anno { opacity: 0; transition: opacity .6s; } .anno.shown { opacity: 1; }
 
   /* Pipeline flow with moving dots */
   .flow { display: flex; align-items: center; gap: 0; }
-  .node { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 24px; min-width: 210px; text-align: center; position: relative; z-index: 2; }
+  .node { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 24px; min-width: 210px; text-align: center; position: relative; z-index: 2; box-shadow: var(--shadow); }
   .node .n1 { font-size: 24px; font-weight: 720; }
   .node .n2 { font-size: 17px; color: var(--ink-2); margin-top: 6px; }
   .node.hot { border-color: var(--r0); box-shadow: 0 0 0 1px var(--r0), 0 0 40px var(--glow); }
-  .wire { flex: 1; height: 3px; background: #2a3550; position: relative; min-width: 40px; overflow: visible; }
-  .wire i { position: absolute; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: #8fc3ff; box-shadow: 0 0 14px #8fc3ff;
+  .wire { flex: 1; height: 3px; background: #DCE1EA; position: relative; min-width: 40px; overflow: visible; }
+  .wire i { position: absolute; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: #2563EB; box-shadow: 0 0 10px rgba(37, 99, 235, .45);
     animation: travel 2.2s linear infinite; animation-delay: var(--w, 0s); opacity: 0; }
   .slide.active .wire i { opacity: 1; }
-  .wire i.rev { animation-direction: reverse; background: #ffb38a; box-shadow: 0 0 14px #ff9a63; }
+  .wire i.rev { animation-direction: reverse; background: #EA580C; box-shadow: 0 0 10px rgba(234, 88, 12, .45); }
   @keyframes travel { from { left: -6px; } to { left: calc(100% - 5px); } }
 
   /* Grid table on the design slide */
   table.design { border-collapse: separate; border-spacing: 8px; font-size: 22px; }
   table.design th { color: var(--ink-3); font-weight: 700; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; text-align: center; }
-  table.design td { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; text-align: center; font-weight: 650; min-width: 120px; }
-  table.design td.rh { background: none; border: none; text-align: right; color: var(--ink-2); font-weight: 650; }
+  table.design td { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; text-align: center; font-weight: 650; min-width: 120px; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+  table.design td.rh { background: none; border: none; box-shadow: none; text-align: right; color: var(--ink-2); font-weight: 650; }
   table.design td.lit { animation: lit 3.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
-  @keyframes lit { 0%, 70%, 100% { border-color: var(--line); box-shadow: none; } 20% { border-color: var(--r0); box-shadow: 0 0 24px var(--glow); } }
+  @keyframes lit { 0%, 70%, 100% { border-color: var(--line); box-shadow: 0 1px 2px rgba(16, 24, 40, .05); } 20% { border-color: var(--rc, var(--r0)); box-shadow: 0 0 24px color-mix(in srgb, var(--rc, var(--r0)) 30%, transparent); } }
 
   /* Honest slide shields */
   .shield { display: flex; gap: 24px; align-items: flex-start; padding: 26px 30px; }
-  .shield .ic { width: 64px; height: 64px; border-radius: 18px; background: rgba(10,172,35,.14); border: 1px solid rgba(83,197,86,.4);
+  .shield .ic { width: 64px; height: 64px; border-radius: 18px; background: rgba(22,163,74,.10); border: 1px solid rgba(22,163,74,.32);
     color: var(--good-ink); font-size: 34px; display: flex; align-items: center; justify-content: center; flex: none; font-weight: 800; }
   .shield .h { font-size: 27px; font-weight: 720; margin-bottom: 6px; }
 
-  .check { display: flex; gap: 16px; align-items: center; padding: 16px 20px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 12px; font-size: 22px; }
+  .check { display: flex; gap: 16px; align-items: center; padding: 16px 20px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 12px; font-size: 22px; box-shadow: var(--shadow); }
   .check .m { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; flex: none; }
 
   /* Example frame */
   #exwrap { position: absolute; left: 288px; top: 240px; width: 1680px; height: 945px; transform-origin: 0 0; transform: scale(.8); border-radius: 26px; overflow: hidden;
-    border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+    border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(16,24,40,.14); }
   #exwrap iframe { width: 1920px; height: 1080px; border: 0; transform: scale(.875); transform-origin: 0 0; }
-  .btn { display: inline-flex; gap: 10px; align-items: center; padding: 12px 22px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line);
+  .btn { display: inline-flex; gap: 10px; align-items: center; padding: 12px 22px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
     color: var(--ink); font-size: 19px; font-weight: 650; cursor: pointer; }
 
   /* Euler circles */
   .euler circle { transition: r 1.2s cubic-bezier(.2,.8,.2,1), opacity .8s; }
   .dumb { display: grid; grid-template-columns: 330px 1fr; gap: 10px 22px; align-items: center; font-size: 21px; }
   .dumb .track { position: relative; height: 40px; }
-  .dumb .track .base { position: absolute; top: 19px; left: 0; right: 0; height: 2px; background: #232c44; }
-  .dumb .seg { position: absolute; top: 18px; height: 4px; background: linear-gradient(90deg, #6b7690, var(--good-ink)); border-radius: 2px; transition: all 1.2s cubic-bezier(.2,.8,.2,1); }
-  .dumb .pt { position: absolute; top: 8px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; border: 3px solid var(--bg); transition: left 1.2s cubic-bezier(.2,.8,.2,1); }
+  .dumb .track .base { position: absolute; top: 19px; left: 0; right: 0; height: 2px; background: #E3E7EF; }
+  .dumb .seg { position: absolute; top: 18px; height: 4px; background: linear-gradient(90deg, #64748B, var(--good-ink)); border-radius: 2px; transition: all 1.2s cubic-bezier(.2,.8,.2,1); }
+  .dumb .pt { position: absolute; top: 8px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(16, 24, 40, .2); transition: left 1.2s cubic-bezier(.2,.8,.2,1); }
   .dumb .pt span { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: 750; color: var(--ink); white-space: nowrap; }
 
   /* Meters */
   .meter { margin-bottom: 18px; }
   .meter .top { display: flex; justify-content: space-between; font-size: 21px; margin-bottom: 8px; }
   .meter .top b { font-size: 24px; }
-  .meter .bg { height: 14px; background: #1e2740; border-radius: 7px; overflow: hidden; }
+  .meter .bg { height: 14px; background: #EDF0F5; border-radius: 7px; overflow: hidden; }
   .meter .fg { height: 100%; width: 0; border-radius: 7px; transition: width 1.4s cubic-bezier(.2,.8,.2,1); }
 
   /* Takeaways */
   .take { display: flex; gap: 26px; align-items: flex-start; margin-bottom: 26px; }
-  .take .num { font-size: 22px; font-weight: 800; color: var(--bg); background: linear-gradient(135deg, #6fb2ff, #9887ef); width: 52px; height: 52px; border-radius: 16px;
+  .take .num { font-size: 22px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #1D4ED8, #6D28D9 60%, #C2410C); box-shadow: 0 6px 16px rgba(109, 40, 217, .22); width: 52px; height: 52px; border-radius: 16px;
     display: flex; align-items: center; justify-content: center; flex: none; }
   .take .h { font-size: 33px; font-weight: 740; line-height: 1.2; }
   .take .s { font-size: 22px; color: var(--ink-2); margin-top: 4px; }
+  .lim { margin: 4px 0 0 0; padding-left: 28px; font-size: 28px; line-height: 1.45; color: var(--ink); }
+  .lim li { margin: 12px 0; }
+  .take .ans .ex { margin-top: 6px; font-size: 20px; color: var(--ink-2); }
+  .take .ans .exl { display: inline-block; margin-right: 10px; padding: 1px 10px; border-radius: 6px; font-size: 16px; font-weight: 800; color: #fff; background: #334155; }
+  .take .h .lt { display: inline-block; vertical-align: middle; margin-left: 12px; padding: 3px 12px; border-radius: 999px; font-size: 17px; font-weight: 700; letter-spacing: .3px; color: #334155; background: #F1F5F9; border: 1px solid #E2E8F0; }
+  .fwh { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 750; color: var(--ink); margin: 10px 0 0; }
+  .fwdot { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 12px; }
+  .lim.fw { font-size: 24px; line-height: 1.35; } .lim.fw li { margin: 8px 0; }
+  .lim .ref { display: block; font-size: 17px; font-weight: 600; color: var(--ink-3); margin-top: 2px; }
+  .fwnote { margin-top: 14px; font-size: 19px; color: var(--ink-2); }
+
+  /* ---- diagram restyle (slides 5, 6, 8) ---- */
+  .pipe .node { border: 2px solid transparent; padding-top: 30px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, #fff), #fff 70%) padding-box,
+                linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 25%, #fff)) border-box;
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--c) 16%, transparent); transition: transform .3s; }
+  .pipe .node .k { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); width: 36px; height: 36px; border-radius: 50%;
+    background: var(--c); color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 5px #fff, 0 6px 14px color-mix(in srgb, var(--c) 45%, transparent); }
+  .pipe .node.hot { box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 18%, transparent), 0 0 46px color-mix(in srgb, var(--c) 35%, transparent); }
+  .pipe .node .n1 { color: color-mix(in srgb, var(--c) 55%, var(--ink)); }
+  .pipe .node { flex: 0 0 268px; min-width: 0; padding-left: 14px; padding-right: 14px; }
+  .pipe .wire { height: 3px; border-radius: 2px; margin: 0 14px 0 6px; background: linear-gradient(90deg, var(--a), var(--b)); }
+  .pipe .wire::after { content: ""; position: absolute; right: -12px; top: -6.5px; border-left: 14px solid var(--b); border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+  .pipe .wire i { background: var(--b); width: 9px; height: 9px; top: -3px; box-shadow: 0 0 10px color-mix(in srgb, var(--b) 60%, transparent); }
+  .pipe .wire i + i { display: none; }
+  .fan { display: block; margin: 6px 0 0; }
+  .fan .fl, .fan .fr { opacity: 0; transition: opacity .55s cubic-bezier(.2,.7,.2,1); }
+  .slide:has(.col.f.shown) .fan .fl { opacity: 1; }
+  .slide:has(.col.f.shown + .col.f.shown) .fan .fr { opacity: 1; }
+
+  table.grid th .hd { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 16px; letter-spacing: 1px;
+    background: color-mix(in srgb, var(--c) 12%, #fff); color: color-mix(in srgb, var(--c) 75%, #000); border: 1px solid color-mix(in srgb, var(--c) 30%, #fff); }
+  table.grid td:not(.rh) { position: relative; overflow: hidden; font-size: 23px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--rc) var(--t, 8%), #fff), #fff 80%); }
+  table.grid td:not(.rh)::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--rc); }
+  table.grid td.rh { color: color-mix(in srgb, var(--rc) 70%, var(--ink)); font-weight: 750; }
+  table.grid td.var { border-color: color-mix(in srgb, var(--rc) 45%, #fff); background: #fff; color: var(--ink-2); }
+  table.grid td.var::before { opacity: .35; }
+  table.grid td.arm { border-color: color-mix(in srgb, var(--rc) 55%, #fff); box-shadow: 0 6px 18px color-mix(in srgb, var(--rc) 18%, transparent); }
+
+  .vchecks { position: relative; }
+  .vchecks::before { content: ""; position: absolute; left: 39px; top: 30px; bottom: 30px; width: 4px; border-radius: 2px;
+    background: linear-gradient(180deg, #A78BFA, #6D28D9); opacity: .5; }
+  .vchecks .check { position: relative; border: 1px solid transparent;
+    background: linear-gradient(#fff, #fff) padding-box, linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, #fff), var(--line) 60%) border-box; }
+  .vchecks .check .m { background: var(--c) !important; color: #fff !important; box-shadow: 0 0 0 5px #fff, 0 6px 14px color-mix(in srgb, var(--c) 45%, transparent); }
+  .revise { margin-top: 18px; padding: 14px 20px 14px 66px; border-radius: 14px; position: relative;
+    border: 2px dashed color-mix(in srgb, #6D28D9 40%, #fff); background: color-mix(in srgb, #6D28D9 5%, #fff); }
+  .revise::before { content: ""; position: absolute; left: 20px; top: 50%; width: 26px; height: 26px; margin-top: -15px;
+    border: 4px solid #6D28D9; border-right-color: transparent; border-radius: 50%; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .revise::before { animation: none; } }
+
+  /* ---- results charts v2: connector draw-on, result cards, waffle ---- */
+  .arcg .draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1) .05s; }
+  .arcg.shown .draw { stroke-dashoffset: 0; }
+  .arcg .head, .arcg .badge { opacity: 0; transition: opacity .35s .9s; }
+  .arcg.shown .head, .arcg.shown .badge { opacity: 1; }
+  .arcg .card-in { opacity: 0; transform: translateX(36px); transition: opacity .6s .3s, transform .7s .3s cubic-bezier(.2,.8,.2,1); }
+  .arcg.shown .card-in { opacity: 1; transform: none; }
+  .arcg .conn { transition: opacity .45s; }
+  .arcg.shown:has(~ .arcg.shown) .conn { opacity: 0; }
+  .wf { transition: opacity .45s, transform .5s cubic-bezier(.34,1.56,.64,1), fill .45s, stroke .45s; }
+  @media (prefers-reduced-motion: reduce) { .arcg .draw, .arcg .head, .arcg .badge, .arcg .card-in, .arcg .conn, .wf { transition-duration: .01s !important; transition-delay: 0s !important; } }
+  .take .ans { font-size: 21px; color: var(--ink); margin-top: 10px; padding: 10px 16px; border-left: 4px solid #7C3AED; background: #F5F1FF; border-radius: 0 12px 12px 0; }
 
   table.full { border-collapse: collapse; width: 100%; font-size: 21px; font-variant-numeric: tabular-nums; }
   table.full th { text-align: left; color: var(--ink-3); font-size: 16px; letter-spacing: 1px; text-transform: uppercase; padding: 10px 14px; border-bottom: 1px solid var(--line); }
@@ -187,11 +257,20 @@
 
   <!-- ============================== 1. Title ============================== -->
   <section class="slide" data-section="Intro" data-speaker="0" data-time="10" style="display:flex;flex-direction:column;justify-content:center">
-    <div class="kicker a" style="--d:0">Final presentation</div>
+    <div class="kicker a" style="--d:0">EECE5668 · Large Language Models · Fall '26 · Final presentation</div>
     <h1 class="a" style="--d:.15;font-size:96px;max-width:1500px"><span class="grad">Numerically Reliable</span><br>Financial Question Answering</h1>
     <div class="sub a" style="--d:.45;margin-top:30px;font-size:32px">When does verification help? Agentic retrieval vs grounded verification over SEC filings</div>
     <div class="a" style="--d:.8;margin-top:60px;display:flex;gap:14px;flex-wrap:wrap" id="team"></div>
-    <aside class="notes">Introduce the team and the one-line question: numbers in financial answers go wrong, and we measured what actually fixes them.</aside>
+    <aside class="notes">POINTS:
+• Hi, we're the team on screen
+• Question: AI gives wrong filing number; what actually fixes it?
+• If asked: one model, Qwen3.8-27B, temperature 0
+• If asked: FinanceBench, SEC filing questions with gold answers
+
+SAY: Hi, we're the team on screen. Our question: when an AI answers from a filing with a wrong number, what actually fixes it?
+IF ASKED:
+- Which model? One model throughout, Qwen3.8-27B, at temperature 0.
+- Which benchmark? FinanceBench: questions about SEC filings with gold answers.</aside>
   </section>
 
   <!-- ============================== 2. Problem ============================== -->
@@ -205,7 +284,7 @@
       </div>
       <div class="col a" style="--d:.6;display:flex;align-items:center;justify-content:center;font-size:60px;color:var(--ink-3);flex:.18">≠</div>
       <div class="card col a" style="--d:.8">
-        <div class="label">The number it reported</div>
+        <div class="label">The structured claim it reported (what the checks read)</div>
         <div class="mono" style="font-size:30px;line-height:1.6">value: <span class="bad-ink" style="font-weight:800">12645</span><br>unit: &nbsp;USD</div>
         <div class="txt" style="margin-top:8px">12,645 <b>dollars</b>, a million times too small</div>
       </div>
@@ -214,7 +293,18 @@
       <div class="label">Where numbers go wrong in filings</div>
       <span class="pill">wrong scale or unit</span><span class="pill">wrong period</span><span class="pill">wrong line item</span><span class="pill">arithmetic</span><span class="pill">missed the right filing</span>
     </div>
-    <aside class="notes">This is a real answer from our runs. The text is right, the structured number is a scale slip. In finance a factor of a million is not a rounding error. Click once for the error types.</aside>
+    <aside class="notes">POINTS:
+• Real answer: Boeing FY2018 net PP&amp;E, $12,645 million
+• Sentence right; structured claim stored 12,645 plain dollars
+• Claim is what checks read: a million times too small
+• Text looks fine, number underneath wrong
+▸ click: five ways: scale/unit, period, line item, arithmetic, filing
+
+SAY: Here is a real answer from our system. The sentence is right: Boeing's fiscal 2018 net PP&amp;E was 12,645 million dollars. But every number is also stored as a structured claim, which is what our checks read, and here it stored 12,645 plain dollars: a million times too small. The text looks fine; the number underneath is wrong.
+CLICK 1: These are the five ways numbers go wrong in filings: wrong scale or unit, wrong period, wrong line item, bad arithmetic, or missing the right filing.
+IF ASKED:
+- Is this a test question? No, it is a saved answer from the development split; we do not show test answers as examples.
+- Why store a structured number at all? So rules can check it against the filing; free text cannot be checked automatically.</aside>
   </section>
 
   <!-- ============================== 3. Research questions ============================== -->
@@ -222,18 +312,28 @@
     <div class="kicker a">Research questions</div>
     <h2 class="a" style="--d:.1">Two fixes are on offer. Do they fix the same thing?</h2>
     <div class="row" style="margin-top:56px">
-      <div class="card col a" style="--d:.35;border-color:#2b4a86">
+      <div class="card col a" style="--d:.35;border-color:#BFD3FB">
         <div class="mid" style="color:var(--r0)">RQ1</div>
         <div style="font-size:33px;font-weight:700;margin:18px 0 12px;line-height:1.25">Do agentic retrieval and grounded verification fix the <span class="grad">same</span> numerical errors?</div>
         <div class="txt">A crossed design: 2 retrieval systems × 3 verifiers on the same 107 FinanceBench test questions.</div>
       </div>
-      <div class="card col a" style="--d:.6;border-color:#6b3a26">
+      <div class="card col a" style="--d:.6;border-color:#FBD3BC">
         <div class="mid" style="color:var(--r1)">RQ2</div>
         <div style="font-size:33px;font-weight:700;margin:18px 0 12px;line-height:1.25">What happens when sources <span class="grad">conflict</span>?</div>
         <div class="txt"><b>RQ2a:</b> real restatements, two truthful filings that disagree.<br><b>RQ2b:</b> numbers in the evidence changed on purpose (×1.2).</div>
       </div>
     </div>
-    <aside class="notes">RQ1 is the core: retrieval and verification are usually studied separately; we cross them. RQ2 stresses verification when the evidence itself is in conflict.</aside>
+    <aside class="notes">POINTS:
+• Two fixes: better retrieval (agent) vs verification afterwards
+• RQ1: do they fix the same errors?
+• 2 retrieval × 3 verifiers, same 107 FinanceBench test questions
+• RQ2: conflicting sources; RQ2a real restatements
+• RQ2b: evidence numbers multiplied by 1.2
+
+SAY: There are two popular fixes: better retrieval, letting an agent search the filings itself, or verification, checking the numbers after the answer is written. RQ1: do they fix the same errors? We cross two retrieval systems with three verifiers on the same 107 FinanceBench test questions. RQ2: what happens when sources conflict? RQ2a uses real restatements; RQ2b multiplies the numbers in the evidence by 1.2.
+IF ASKED:
+- Why 107? That is our held-out test split of FinanceBench, frozen before any test run.
+- Why 1.2? One uniform factor keeps totals and per-share figures consistent [docs/DECISIONS.md, 2026-12-01], and 20% is far outside the 1% tolerance, so answers from the context and from memory cannot be confused.</aside>
   </section>
 
   <!-- ============================== 4. Related work ============================== -->
@@ -246,92 +346,275 @@
         <div class="card a" style="--d:.45;margin-bottom:20px"><div class="label">Self-verification and critique</div><div style="font-size:28px;font-weight:700">CoVe · CRITIC · Huang et al.</div></div>
         <div class="card a" style="--d:.6"><div class="label">Commercial systems</div><div class="txt" style="font-size:24px">They verify, but the methods are not published or testable.</div></div>
       </div>
-      <div class="col card f" style="border-color:#2b4a86;background:linear-gradient(160deg,rgba(35,72,201,.22),rgba(19,26,44,.9))">
-        <div class="label" style="color:#8fb3ff">This project</div>
+      <div class="col card f" style="border-color:#BFD3FB;background:linear-gradient(160deg,rgba(37,99,235,.08),rgba(124,58,237,.05) 55%,rgba(255,255,255,.95))">
+        <div class="label" style="color:#1D4ED8">This project</div>
         <div class="take" style="margin-bottom:22px"><div class="num">1</div><div><div class="h" style="font-size:28px">An explicit three-part check on every number</div><div class="s">cited text · XBRL · recomputation</div></div></div>
         <div class="take" style="margin-bottom:22px"><div class="num">2</div><div><div class="h" style="font-size:28px">A crossed design</div><div class="s">retrieval × verification, plus agent × calculator, with open ablations</div></div></div>
         <div class="take" style="margin-bottom:0"><div class="num">3</div><div><div class="h" style="font-size:28px">Verification under conflicting sources</div><div class="s">real restatements and controlled perturbation</div></div></div>
       </div>
     </div>
-    <aside class="notes">Fill in one line per paper from the report's related-work section (what each verifies and how). Then click: our contribution is the explicit per-number check, the crossed design with ablations, and the conflict experiments.</aside>
+    <aside class="notes">POINTS:
+• Verification not new: FinGround (claims vs filings), VeriFin (XBRL + SMT)
+• CoVe self-checks drafts; CRITIC uses tools; Huang: self-correction often fails
+▸ click: ours: three-part check on every number
+• Crossed retrieval × verification, open ablations; conflicting sources
+• Hand-off: architecture speaker shows how the system is built
+
+SAY: Verification is not new. In finance, FinGround checks each atomic claim in an answer, including recomputed values, against the retrieved filings, and VeriFin grounds numerical claims in XBRL facts and checks them with an SMT solver. More generally, Chain-of-Verification has a model plan and answer checks on its own draft, CRITIC critiques outputs with external tools, and Huang et al. show that self-correction without outside feedback often fails.
+CLICK 1: Our contribution: an explicit three-part check on every number, a crossed retrieval-by-verification design with open ablations, and verification under conflicting sources.
+HAND-OFF: Now our architecture speaker will show how the system is built.
+IF ASKED:
+- How is V1 related to this work? V1 is a same-model self-check in the spirit of Chain-of-Verification; we compare it against rule-based checks against the cited text, XBRL and recomputation.
+- What is new versus FinGround or VeriFin? We combine cited-text, XBRL and recomputation checks on every number, compare grounded checks with a self-check, and cross both with single-shot and agentic retrieval in one open design.</aside>
   </section>
 
   <!-- ============================== 5. Data and design ============================== -->
   <section class="slide" data-section="Architecture" data-speaker="1" data-time="50">
     <div class="kicker a">Data and design</div>
     <h2 class="a" style="--d:.1">From filings to a crossed experiment</h2>
-    <div class="flow a" style="--d:.3;margin-top:40px">
-      <div class="node"><div class="n1">FinanceBench</div><div class="n2">questions + gold answers</div></div>
-      <div class="wire"><i></i><i style="--w:1.1s"></i></div>
-      <div class="node"><div class="n1">SEC EDGAR</div><div class="n2"><span data-fact="filings"></span> filings</div></div>
-      <div class="wire"><i style="--w:.4s"></i><i style="--w:1.5s"></i></div>
-      <div class="node"><div class="n1">Chunks</div><div class="n2">by section, with unit scale</div></div>
-      <div class="wire"><i style="--w:.8s"></i><i style="--w:1.9s"></i></div>
-      <div class="node hot"><div class="n1">ChromaDB</div><div class="n2"><span data-fact="chunks"></span> chunks</div></div>
-      <div class="wire"><i style="--w:.2s"></i><i style="--w:1.3s"></i></div>
-      <div class="node"><div class="n1">XBRL facts</div><div class="n2">the filer's own data</div></div>
+    <div class="flow pipe a" style="--d:.3;margin-top:58px">
+      <div class="node" style="--c:#2563EB"><div class="k">1</div><div class="n1">FinanceBench</div><div class="n2">questions + gold answers</div></div>
+      <div class="wire" style="--a:#2563EB;--b:#4F46E5"><i></i><i style="--w:1.1s"></i></div>
+      <div class="node" style="--c:#4F46E5"><div class="k">2</div><div class="n1">SEC EDGAR</div><div class="n2"><span data-fact="filings"></span> filings</div></div>
+      <div class="wire" style="--a:#4F46E5;--b:#7C3AED"><i style="--w:.4s"></i><i style="--w:1.5s"></i></div>
+      <div class="node" style="--c:#7C3AED"><div class="k">3</div><div class="n1">Chunks</div><div class="n2">by section, with unit scale</div></div>
+      <div class="wire" style="--a:#7C3AED;--b:#B5468F"><i style="--w:.8s"></i><i style="--w:1.9s"></i></div>
+      <div class="node hot" style="--c:#B5468F"><div class="k">4</div><div class="n1">ChromaDB</div><div class="n2"><span data-fact="chunks"></span> chunks</div></div>
+      <div class="wire" style="--a:#B5468F;--b:#EA580C"><i style="--w:.2s"></i><i style="--w:1.3s"></i></div>
+      <div class="node" style="--c:#EA580C"><div class="n1">XBRL facts</div><div class="n2">the filer's own data</div></div>
     </div>
-    <div class="row" style="margin-top:56px;align-items:flex-start">
+    <svg class="fan a" style="--d:.5" width="1680" height="58" viewBox="0 0 1680 58" aria-hidden="true">
+      <defs><marker id="fanAh" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 z" fill="#8A97AB"/></marker></defs>
+      <g class="fl">
+        <path d="M134 2 V12 H1546 V2" fill="none" stroke="#8A97AB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M840 12 V24 H550 V54" fill="none" stroke="#8A97AB" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#fanAh)"/>
+      </g>
+      <g class="fr">
+        <path d="M840 24 H1352 V54" fill="none" stroke="#8A97AB" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#fanAh)"/>
+      </g>
+    </svg>
+    <div class="row" style="margin-top:0;align-items:flex-start">
       <div class="col f">
         <div class="label">RQ1 grid: 2 × 3</div>
-        <table class="design">
-          <tr><th></th><th>V0 none</th><th>V1 self-check</th><th>V2 grounded</th></tr>
-          <tr><td class="rh"><span class="dot" style="background:var(--r0)"></span> R0 single-shot RAG</td><td class="lit" style="--d:0s">R0-V0</td><td class="lit" style="--d:.3s">R0-V1</td><td class="lit" style="--d:.6s">R0-V2</td></tr>
-          <tr><td class="rh"><span class="dot" style="background:var(--r1)"></span> R1 agent</td><td class="lit" style="--d:.9s">R1-V0</td><td class="lit" style="--d:1.2s">R1-V1</td><td class="lit" style="--d:1.5s">R1-V2</td></tr>
+        <table class="design grid">
+          <tr><th></th><th><span class="hd" style="--c:#64748B">V0 none</span></th><th><span class="hd" style="--c:#A78BFA">V1 LLM self-check</span></th><th><span class="hd" style="--c:#6D28D9">V2 rule checks</span></th></tr>
+          <tr style="--rc:var(--r0)"><td class="rh"><span class="dot" style="background:var(--r0)"></span> R0 single-shot RAG</td><td class="lit" style="--d:0s">R0-V0</td><td class="lit" style="--d:.3s">R0-V1</td><td class="lit" style="--d:.6s">R0-V2</td></tr>
+          <tr style="--rc:var(--r1)"><td class="rh"><span class="dot" style="background:var(--r1)"></span> R1 agent</td><td class="lit" style="--d:.9s">R1-V0</td><td class="lit" style="--d:1.2s">R1-V1</td><td class="lit" style="--d:1.5s">R1-V2</td></tr>
         </table>
+        <div class="txt" style="font-size:20px;line-height:1.45;margin-top:10px"><b>R0</b> retrieves passages once, then answers · <b>R1</b> an agent that picks its own searches and calculator calls<br><b>V1</b> the same model re-reads its numbers against the cited excerpts · <b>V2</b> rules check each number against cited text, XBRL and arithmetic; failures go back to the model to revise</div>
       </div>
       <div class="col f" style="flex:.7">
         <div class="label">Ablation: 2 × 2</div>
-        <table class="design">
-          <tr><th></th><th>no calculator</th><th>calculator</th></tr>
-          <tr><td class="rh">single-shot</td><td>R0</td><td>R0 + calc</td></tr>
-          <tr><td class="rh">agent</td><td>R1 − calc</td><td>R1</td></tr>
+        <table class="design grid">
+          <tr><th></th><th><span class="hd" style="--c:#64748B">no calculator</span></th><th><span class="hd" style="--c:#334155">calculator</span></th></tr>
+          <tr style="--rc:var(--r0)"><td class="rh">single-shot</td><td class="arm" style="--t:12%">R0</td><td class="var">R0 + calc</td></tr>
+          <tr style="--rc:var(--r1)"><td class="rh">agent</td><td class="var">R1 − calc</td><td class="arm" style="--t:12%">R1</td></tr>
         </table>
       </div>
     </div>
     <div class="txt f" style="margin-top:26px">One model throughout: <b>Qwen3.8-27B</b>, self-hosted with vLLM, temperature 0. <b><span data-fact="test_n"></span> test questions</b>, every cell on the same questions.</div>
-    <aside class="notes">Walk left to right: questions, filings, section-aware chunks that remember "in millions", the vector index and XBRL. Click: the 2x3 grid (the main experiment) and the 2x2 calculator ablation. Same model, same questions, every cell.</aside>
+    <aside class="notes">POINTS:
+• Thanks · FinanceBench questions + gold; 819 filings, 31 companies
+• Chunks by section, keep unit scale; 182,198 in ChromaDB; XBRL facts
+▸ click: grid: R0 single-shot RAG, R1 agent × V0/V1/V2
+▸ click: 2×2 ablation separates agent from its calculator
+▸ click: same model, same 107 test questions, every cell
+
+SAY: Thanks. Left to right: we start from FinanceBench questions and gold answers. We downloaded all 819 10-K and 10-Q filings of the 31 companies from EDGAR and split them by section; each chunk remembers its unit scale, like "in millions". That gives 182,198 chunks in a ChromaDB index. We also pull XBRL facts, the company's own machine-readable numbers filed with the SEC.
+CLICK 1: The main grid. R0 is single-shot RAG: one search, then answer. R1 is an agent. Crossed with three verifiers: V0 none, V1 the model checks itself, V2 rule-based grounded checks.
+CLICK 2: A two-by-two ablation separates the agent from its calculator.
+CLICK 3: Same model, same 107 test questions, in every cell.
+IF ASKED:
+- Why the calculator ablation? The agent has a calculator and RAG does not; the 2x2 checks that the agent's gain is not just the calculator.
+- Why self-hosted rather than an API? Rate limits; the project moved from Groq to a self-hosted copy of the same open weights [docs/DECISIONS.md, 2026-11-08].</aside>
   </section>
 
+  <!-- ============================== System architecture (added) ============================== -->
+  <section class="slide" data-section="Architecture" data-speaker="1" data-time="40">
+    <div class="kicker a">System architecture</div>
+    <h2 class="a" style="--d:.1">One shared claim-level draft: verifiers see identical input</h2>
+    <svg class="a" style="--d:.3;margin-top:34px;display:block" width="1680" height="664" viewBox="0 0 1680 664" font-family="system-ui, 'Segoe UI', sans-serif" role="img"
+      aria-label="SEC filings are parsed, chunked and indexed. A FinanceBench question goes to a generator (R0 single-shot RAG or R1 agent), which writes a claim-level draft. A verifier (V0, V1 or V2) checks the same draft; V2 sends failed claims back for up to two revisions. The final answer is scored against FinanceBench gold.">
+      <defs>
+        <marker id="archAh" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 z" fill="#8A97AB"/></marker>
+        <marker id="archAhB" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 z" fill="#2563EB"/></marker>
+        <filter id="archSh" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#101828" flood-opacity=".09"/></filter>
+        <filter id="archGl" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#7C3AED" flood-opacity=".28"/></filter>
+      </defs>
+      <style>
+        .ab { fill: #FFFFFF; stroke: #D5DBE5; stroke-width: 2; }
+        .at { fill: #0B1220; font-size: 25px; font-weight: 720; }
+        .as { fill: #475569; font-size: 20px; }
+        .ai { fill: #0B1220; font-size: 20px; font-weight: 600; }
+        .am { fill: #1E293B; font-size: 19px; font-family: "Cascadia Mono", Consolas, monospace; }
+        .al { stroke: #8A97AB; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .ad { fill: #8A97AB; }
+        .ab, .big { filter: url(#archSh); }
+        .pk { r: 6; stroke: #fff; stroke-width: 2.5; }
+      </style>
+      <!-- offline data (row 1) -->
+      <rect class="ab" x="0" y="0" width="300" height="96" rx="16"/>
+      <text class="at" x="22" y="40">SEC filings</text><text class="as" x="22" y="74">31 companies · 819 10-K/10-Q</text>
+      <circle class="ad" cx="300" cy="48" r="4"/><path class="al" d="M300 48 H356" marker-end="url(#archAh)"/>
+      <rect class="ab" x="360" y="0" width="540" height="96" rx="16"/>
+      <text class="at" x="382" y="40">Parse · chunk by section · embed</text><text class="as" x="382" y="74">182,198 chunks · bge-base + ChromaDB</text>
+      <rect class="ab" x="1240" y="0" width="440" height="96" rx="16"/>
+      <text class="at" x="1262" y="40">SEC XBRL company facts</text><text class="as" x="1262" y="74">the filer's own structured numbers</text>
+      <!-- question -->
+      <rect class="ab" x="0" y="271" width="250" height="110" rx="16"/>
+      <text class="at" x="22" y="317">Question</text><text class="as" x="22" y="353">FinanceBench</text>
+      <!-- generator -->
+      <g class="f">
+        <circle class="ad" cx="250" cy="326" r="4"/><path class="al" d="M250 326 H356" marker-end="url(#archAh)"/>
+        <circle class="ad" cx="630" cy="96" r="4"/><path class="al" d="M630 96 V166" marker-end="url(#archAh)"/>
+        <rect class="big" x="360" y="170" width="540" height="312" rx="18" fill="#EEF4FF" stroke="#2563EB" stroke-width="2.5"/><rect x="374" y="170" width="512" height="6" rx="3" fill="#2563EB" opacity=".9"/>
+        <text x="382" y="210" font-size="25" font-weight="720" fill="#1D4ED8">Generator (retrieval arm)</text>
+        <rect class="ab" x="378" y="228" width="504" height="84" rx="14"/>
+        <text class="ai" x="398" y="262"><tspan fill="#2563EB">■</tspan> R0  single-shot RAG</text>
+        <text class="as" x="398" y="294">one search: top-5 tables + 1 text chunk</text>
+        <rect class="ab" x="378" y="324" width="504" height="140" rx="14"/>
+        <text class="ai" x="398" y="358"><tspan fill="#EA580C">■</tspan> R1  agent (LangGraph tool loop)</text>
+        <text class="as" x="398" y="392">chooses its own calls: resolve_company,</text>
+        <text class="as" x="398" y="420">search_filings, fetch_filing, calculate</text>
+        <text class="as" x="398" y="448">at most 8 tool rounds</text>
+        <circle class="ad" cx="900" cy="326" r="4"/><path class="al" d="M900 326 H946" marker-end="url(#archAh)"/>
+        <!-- draft -->
+        <rect class="big" x="950" y="196" width="240" height="260" rx="18" fill="#ECFBF7" stroke="#0D9488" stroke-width="2.5"/><rect x="964" y="196" width="212" height="6" rx="3" fill="#0D9488" opacity=".9"/>
+        <text x="968" y="234" font-size="25" font-weight="720" fill="#0F766E">Claim-level draft</text>
+        <text class="am" x="970" y="276">c1 value · unit</text>
+        <text class="am" x="970" y="304">   period · cite</text>
+        <text class="am" x="970" y="340">c2 value · unit</text>
+        <text class="am" x="970" y="368">   period · cite</text>
+        <text class="am" x="970" y="404">c3 = c1 − c2</text>
+        <text class="am" x="970" y="436">answer → c3</text>
+      </g>
+      <!-- verifier -->
+      <g class="f">
+        <circle class="ad" cx="1460" cy="96" r="4"/><path class="al" d="M1460 96 V166" marker-end="url(#archAh)"/>
+        <circle class="ad" cx="1190" cy="326" r="4"/><path class="al" d="M1190 326 H1236" marker-end="url(#archAh)"/>
+        <rect x="1240" y="170" width="440" height="312" rx="18" fill="#F5F1FF" stroke="#7C3AED" stroke-width="2.5" filter="url(#archGl)"/><rect x="1254" y="170" width="412" height="6" rx="3" fill="#7C3AED" opacity=".9"/>
+        <text x="1262" y="210" font-size="25" font-weight="720" fill="#6D28D9">Verifier (same draft)</text>
+        <text class="ai" x="1262" y="250">V0  none</text>
+        <text class="ai" x="1262" y="284">V1  LLM self-check (CoVe-style)</text>
+        <text class="ai" x="1262" y="318" fill="#6D28D9">V2  grounded, rules per claim:</text>
+        <rect class="ab" x="1262" y="332" width="396" height="40" rx="12"/><text class="as" x="1280" y="359" fill="#1E293B">① cited text contains the number?</text>
+        <rect class="ab" x="1262" y="380" width="396" height="40" rx="12"/><text class="as" x="1280" y="407" fill="#1E293B">② XBRL fact agrees?</text>
+        <rect class="ab" x="1262" y="428" width="396" height="40" rx="12"/><text class="as" x="1280" y="455" fill="#1E293B">③ recomputed value matches?</text>
+      </g>
+      <!-- revision loop + scoring -->
+      <g class="f">
+        <circle cx="1330" cy="482" r="4" fill="#2563EB"/>
+        <path d="M1330 482 V528 H1070 V460" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#archAhB)"><animate attributeName="stroke-dashoffset" from="32" to="0" dur="1s" repeatCount="indefinite"/></path><circle class="pk" r="6" fill="#2563EB"><animateMotion dur="2.6s" begin="0s" repeatCount="indefinite" path="M1330 484 V528 H1070 V468"/></circle>
+        <rect x="380" y="509" width="650" height="38" rx="19" fill="#EEF4FF" stroke="#2563EB" stroke-opacity=".35" stroke-width="1.5"/><text x="398" y="535" font-size="21" fill="#1D4ED8">V1 and V2: failed claim + reason → model revises, at most 2 rounds</text>
+        <circle class="ad" cx="1600" cy="482" r="4"/><path class="al" d="M1600 482 V544" marker-end="url(#archAh)"/>
+        <rect class="big" x="1330" y="548" width="350" height="112" rx="16" fill="#EEFBF1" stroke="#16A34A" stroke-width="2.5"/>
+        <text x="1350" y="590" font-size="25" font-weight="720" fill="#15803D">Score vs gold</text>
+        <text class="as" x="1350" y="620">numbers ±1% · text: LLM judge</text>
+        <text class="as" x="1350" y="646">never by the verifier</text>
+      </g>
+    </svg>
+    <aside class="notes">POINTS:
+• Question enters left; top row: filings + XBRL data
+▸ click: RAG searches once, agent picks tools; same claim-level draft
+• Draft: each number's value, unit, period, cited chunk
+▸ click: verifier reads same draft: V0 none, V1 self, V2 rules
+▸ click: failed claims revised ≤2 rounds; scored vs gold, never verifier
+
+SAY: Here is the whole system. A FinanceBench question comes in on the left; the top row is the filings and XBRL data we just described.
+CLICK 1: It goes to one of two generators: RAG searches once; the agent chooses its own tool calls. Both write the same claim-level draft: each number with value, unit, period and the chunk it cites.
+CLICK 2: A verifier reads that same draft: V0 nothing, V1 the model checks itself, V2 three rule checks per number.
+CLICK 3: In V1 and V2, failed claims go back to the model for at most two revisions. The answer is scored against FinanceBench gold, never by the verifier.
+IF ASKED:
+- Why a claim-level draft? It gives every verifier identical input, so V0, V1 and V2 differ only in what finds the errors.
+- Where does S0 fit? It is a closed-book baseline with no retrieval, used to check memorisation.
+- How are text answers scored? Numbers within 1% of the gold; text golds by an LLM judge [docs/LABELING_PROTOCOL.md].</aside>
+  </section>
   <!-- ============================== 6. Honest ============================== -->
   <section class="slide" data-section="Architecture" data-speaker="1" data-time="40">
     <div class="kicker a">How we kept the results honest</div>
     <h2 class="a" style="--d:.1">The verifier never grades itself</h2>
     <div class="row" style="margin-top:46px;flex-wrap:wrap">
-      <div class="card shield a" style="--d:.3;flex:1 1 46%"><div class="ic">✓</div><div><div class="h">Scored only against gold</div><div class="txt">Correctness comes from FinanceBench gold answers. Verifier verdicts and XBRL never decide it.</div></div></div>
+      <div class="card shield a" style="--d:.3;flex:1 1 46%"><div class="ic">✓</div><div><div class="h">Scored only against gold</div><div class="txt">Correctness comes from FinanceBench gold answers: numbers matched to the gold value, text answers compared to the gold by an LLM judge. Verifier verdicts and XBRL never decide it.</div></div></div>
       <div class="card shield a" style="--d:.45;flex:1 1 46%"><div class="ic">✓</div><div><div class="h">Frozen before testing</div><div class="txt">The test split, prompts and model settings were frozen before any test run, and checked by CI.</div></div></div>
       <div class="card shield a" style="--d:.6;flex:1 1 46%"><div class="ic">✓</div><div><div class="h">Test runs from clean main only</div><div class="txt">The runner refuses a dirty tree or a feature branch; every run ID carries its commit.</div></div></div>
       <div class="card shield a" style="--d:.75;flex:1 1 46%"><div class="ic">✓</div><div><div class="h">One command regenerates every table</div><div class="txt">A response cache replays every model call; <span class="mono" style="font-size:21px">uv run finqa report</span> rebuilds the results.</div></div></div>
     </div>
-    <aside class="notes">This slide is why the numbers can be trusted. Emphasize the first point: a verifier that judged its own success would inflate every result.</aside>
+    <aside class="notes">POINTS:
+• Why trust it: scored only against FinanceBench gold
+• Verifier never grades itself; XBRL never decides correctness
+• Split, prompts, model settings frozen before test; CI blocks changes
+• Test runs from clean main only; run ID carries commit
+• Response cache replays calls; one command rebuilds every table
+
+SAY: Before any results, here is why you can trust them. First and most important: correctness is scored only against FinanceBench gold answers. The verifier never grades itself, and XBRL never decides what is correct; a verifier that judged its own success would inflate every number. Second, the test split, prompts and model settings were frozen before any test run, and our CI blocks changes to them. Third, test runs only come from a clean main branch, and every run ID carries its commit. Fourth, a response cache replays every model call, so one command rebuilds every table.
+IF ASKED:
+- How are text answers scored? Number answers are matched to the gold with a 1% tolerance; text answers are scored by an LLM judge using the same model, with a frozen prompt. Checking that judge against human grading is on our future-work list [docs/LABELING_PROTOCOL.md; PROGRESS.md row M1.13].
+- Did you fix any gold answers? Not in the headline numbers: they use the original golds. Three golds were corrected under a rule fixed in advance, and only for a separate sensitivity scoring [docs/DECISIONS.md, 2026-11-08 and 2026-11-22].
+- Were the model settings frozen before every test run? Serving moved once, from Groq to self-hosted vLLM with the same weights, on 2026-11-08, after the 40-question midterm runs. That was an approved freeze change with a dev agreement check, and every headline number comes from vLLM runs.</aside>
   </section>
 
   <!-- ============================== 7. Agent and V2 ============================== -->
   <section class="slide" data-section="Architecture" data-speaker="1" data-time="30">
     <div class="kicker a">The agent and the verifier</div>
     <h2 class="a" style="--d:.1">An agent that looks things up, and rules that check its numbers</h2>
-    <div class="row" style="margin-top:34px;align-items:center">
+    <div class="row" style="margin-top:34px;align-items:flex-start">
       <div class="col a" style="--d:.3;flex:1">
         <div class="label">R1: a LangGraph loop, at most 8 tool rounds</div>
-        <div class="flow" style="margin:26px 0 30px">
-          <div class="node" style="min-width:170px"><div class="n1">tools</div><div class="n2">4 to choose from</div></div>
-          <div class="wire" style="min-width:70px"><i></i><i class="rev" style="--w:1.1s"></i></div>
-          <div class="node hot" style="min-width:190px"><div class="n1">agent</div><div class="n2">Qwen3.8-27B</div></div>
-          <div class="wire" style="min-width:70px"><i style="--w:.5s"></i></div>
-          <div class="node" style="min-width:190px"><div class="n1">Answer</div><div class="n2">text + claims</div></div>
-        </div>
+        <svg style="display:block;margin:14px 0 18px;height:auto" width="100%" viewBox="-8 -4 836 308" font-family="system-ui, 'Segoe UI', sans-serif" role="img"
+          aria-label="The agent calls one of four tools, reads the result, and loops, at most 8 rounds, until it gives an answer with text and claims.">
+          <defs>
+            <marker id="lpO" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="14" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#EA580C"/></marker>
+            <marker id="lpB" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="14" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#64748B"/></marker>
+            <marker id="lpG" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="18" refX="14" refY="9" orient="auto"><path d="M0,0 L18,9 L0,18 z" fill="#16A34A"/></marker>
+            <filter id="lpSh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#101828" flood-opacity=".09"/></filter>
+            <filter id="lpGl" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="12" flood-color="#EA580C" flood-opacity=".32"/></filter>
+            <linearGradient id="lpGr" x1="0" x2="1"><stop offset="0" stop-color="#2563EB"/><stop offset=".5" stop-color="#7C3AED"/><stop offset="1" stop-color="#EA580C"/></linearGradient>
+          </defs>
+          <path d="M332 100 C 270 14, 120 14, 94 90" fill="none" stroke="#EA580C" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#lpO)"><animate attributeName="stroke-dashoffset" from="40" to="0" dur="1s" repeatCount="indefinite"/></path>
+          <path d="M90 206 C 116 290, 250 296, 312 226" fill="none" stroke="#64748B" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#lpB)"><animate attributeName="stroke-dashoffset" from="40" to="0" dur="1s" repeatCount="indefinite"/></path>
+          <circle r="7" fill="#EA580C" stroke="#fff" stroke-width="2.5"><animateMotion dur="2.4s" repeatCount="indefinite" path="M332 100 C 270 14, 120 14, 94 90"/></circle>
+          <circle r="7" fill="#64748B" stroke="#fff" stroke-width="2.5"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M90 206 C 116 290, 250 296, 312 226"/></circle>
+          <rect x="0" y="96" width="180" height="108" rx="18" fill="#F8FAFC" stroke="#64748B" stroke-width="2.5" filter="url(#lpSh)"/>
+          <text x="90" y="144" text-anchor="middle" font-size="25" font-weight="720" fill="#334155">tools</text>
+          <text x="90" y="176" text-anchor="middle" font-size="17" fill="#475569">4 to choose from</text>
+          <rect x="300" y="86" width="230" height="128" rx="20" fill="#FFF7F1" stroke="#EA580C" stroke-width="3" filter="url(#lpGl)"/>
+          <text x="415" y="142" text-anchor="middle" font-size="27" font-weight="760" fill="#C2410C">agent</text>
+          <text x="415" y="176" text-anchor="middle" font-size="18" fill="#475569">Qwen3.8-27B</text>
+          <circle cx="240" cy="150" r="39" fill="#fff" stroke="url(#lpGr)" stroke-width="4" filter="url(#lpSh)"/>
+          <text x="240" y="152" text-anchor="middle" font-size="22" font-weight="800" fill="#0B1220">≤ 8</text>
+          <text x="240" y="172" text-anchor="middle" font-size="12" font-weight="700" letter-spacing=".6" fill="#5B677C">ROUNDS</text>
+          <line x1="532" y1="150" x2="630" y2="150" stroke="#16A34A" stroke-width="4" marker-end="url(#lpG)"/>
+          <circle r="6" fill="#16A34A" stroke="#fff" stroke-width="2.5"><animateMotion dur="1.6s" repeatCount="indefinite" path="M534 150 L622 150"/></circle>
+          <rect x="640" y="96" width="180" height="108" rx="18" fill="#EEFBF1" stroke="#16A34A" stroke-width="2.5" filter="url(#lpSh)"/>
+          <text x="730" y="144" text-anchor="middle" font-size="25" font-weight="720" fill="#15803D">Answer</text>
+          <text x="730" y="176" text-anchor="middle" font-size="18" fill="#475569">text + claims</text>
+        </svg>
         <div class="txt" style="font-size:21px;margin-bottom:12px">The model picks a tool, reads the result, and repeats until it answers:</div>
         <div><span class="pill mono" style="font-size:18px">resolve_company</span><span class="pill mono" style="font-size:18px">search_filings</span><span class="pill mono" style="font-size:18px">fetch_filing</span><span class="pill mono" style="font-size:18px">calculate</span></div>
       </div>
       <div class="col f" style="flex:1.05">
         <div class="label">V2: grounded verification, per claim</div>
-        <div class="check"><div class="m" style="background:rgba(51,140,237,.15);color:#8fc3ff">1</div><div><b>Cited text</b><span class="txt" style="font-size:20px"> · is the number in the excerpt it cites?</span></div></div>
-        <div class="check"><div class="m" style="background:rgba(51,140,237,.15);color:#8fc3ff">2</div><div><b>XBRL</b><span class="txt" style="font-size:20px"> · does the filer's own data agree?</span></div></div>
-        <div class="check"><div class="m" style="background:rgba(51,140,237,.15);color:#8fc3ff">3</div><div><b>Recompute</b><span class="txt" style="font-size:20px"> · does the arithmetic hold?</span></div></div>
-        <div class="txt" style="margin-top:16px">A failed claim goes back to the model with the reason: <b>up to 2 revisions</b>. Rules judge the claim, not a model.</div>
+        <div class="vchecks">
+        <div class="check" style="--c:#6D28D9"><div class="m">1</div><div><b>Cited text</b><span class="txt" style="font-size:20px"> · is the number in the excerpt it cites?</span></div></div>
+        <div class="check" style="--c:#6D28D9"><div class="m">2</div><div><b>XBRL</b><span class="txt" style="font-size:20px"> · does the filer's own data agree?</span></div></div>
+        <div class="check" style="--c:#6D28D9"><div class="m">3</div><div><b>Recompute</b><span class="txt" style="font-size:20px"> · does the arithmetic hold?</span></div></div>
+        </div>
+        <div class="txt revise">A failed claim goes back to the model with the reason: <b>up to 2 revisions</b>. Rules judge the claim, not a model.</div>
       </div>
     </div>
-    <aside class="notes">Left: the agent chooses its own tool calls. Click: V2's three rule checks. The key design choice: no model judges a claim, only rules against evidence.</aside>
+    <aside class="notes">POINTS:
+• Agent: LangGraph loop, at most 8 tool rounds
+• Four tools: find company, search filings, fetch filing, calculate
+▸ click: V2 per claim: cited text, XBRL, arithmetic
+• Failures go back with reason, up to two revisions
+• Hand-off: example speaker walks one real question through
+
+SAY: On the left is the agent: a LangGraph loop of at most eight tool rounds. Each round the model picks one of four tools: find the company, search the filings, fetch a missing filing, or calculate.
+CLICK 1: V2 checks every claim three ways: is the number in the cited text, does XBRL agree, does the arithmetic hold. Failures go back with the reason, up to two revisions.
+HAND-OFF: Now our example speaker will walk one real question through this pipeline.
+IF ASKED:
+- What if XBRL has no matching fact? The check cannot run, most often because the metric is not in our XBRL map (255 of R1-V2's 268 checks that could not run) [docs/RESULTS_GRID.md, "Top reasons a check could not run"].
+- Does "passed V2" mean correct? No. It only means the rules found no conflict; correctness is still scored against gold.</aside>
   </section>
 
   <!-- ============================== 8. Worked example ============================== -->
@@ -342,136 +625,312 @@
       <button class="btn" id="exReplay">↺ Replay</button>
     </div>
     <div id="exwrap"><iframe id="exframe" src="example.html" title="Worked example: Boeing FY2018 net PP&amp;E"></iframe></div>
-    <aside class="notes">The animation plays by itself (about 40 seconds): ask, agent, tools, draft, V2 catches the scale slip through XBRL, revision, revised badge. Talk over it; the real trace of a saved dev-split answer. Debrief: the text looked right, only the structured number was wrong.</aside>
+    <aside class="notes">POINTS:
+• Replay if stalled · same Boeing question, dev split · agent + V2
+• resolve_company, search_filings → 2018 10-K Item 8, in millions
+• Claim says 12,645 dollars; V2: text passes, XBRL fails (~12.6B)
+• Round two fixes claim · "revised" badge · badges describe checks, not correctness
+• Hand-off: results speaker, how often across all 107 test questions
+
+SAY (start as the animation starts; press Replay if it does not). Steps 1 to 5 keep pace with the stage bar:
+Step 1: This is the same Boeing question, replayed from a saved development-split answer. A user types it into our Streamlit page; behind it runs the agent with V2.
+Step 2: The agent loops: the model picks a tool call, sees the result, and repeats.
+Step 3: resolve_company turns "Boeing" into its SEC identifier. search_filings looks for net property, plant and equipment. It is filtered to Boeing's 2018 10-K, Item 8; the top five excerpts become the evidence: gross PP&amp;E of 31,213 and accumulated depreciation of 18,568, in millions.
+Step 4: The draft. The sentence says 12,645 million, which is right, but the claim says 12,645 dollars: the scale slip.
+Step 5: V2 checks it. Cited text passes, because 12,645 is in the table. XBRL fails: Boeing's own data says about 12.6 billion. The reason goes back, and in round two the claim becomes 12,645,000,000, which matches XBRL.
+On the final frame, Step 6: the answer comes back with a "revised" badge, the cited table with the matching cell highlighted, and a link to the filing on EDGAR. The other badges are "verified", meaning a check passed, and "unverifiable", meaning a check still fails or none could run. A badge describes the checks, not correctness.
+Debrief: the text looked right all along; only the structured number was wrong, and only outside evidence caught it.
+HAND-OFF: Now our results speaker will show how often this kind of fix happens across all 107 test questions.
+IF ASKED:
+- Why didn't cited text catch it? The digits 12,645 do appear in the table; the table is in millions, so only the scale was wrong, which XBRL caught.
+- Is XBRL used to score correctness? Never. XBRL is evidence for the verifier only; correctness comes from the gold answers.
+- Is this a cherry-picked example? It is chosen to illustrate one V2 revision; the aggregate rates are on the next slides.</aside>
   </section>
 
   <!-- ============================== 9. Grid ============================== -->
   <section class="slide" data-section="Results" data-speaker="3" data-time="50" data-on="grid">
     <div class="kicker a">RQ1 results</div>
     <h2 class="a" style="--d:.1">Retrieval does most of the work</h2>
-    <div class="sub a" style="--d:.2;font-size:24px">Accuracy on <span data-fact="test_n"></span> test questions · bars: share correct · whiskers: bootstrap 95% CI</div>
+    <div class="sub a" style="--d:.2;font-size:24px">Share of <span data-fact="test_n"></span> test questions correct vs FinanceBench gold · color = retrieval (R0/R1), group = verifier (V0–V2) · whiskers: bootstrap 95% CI</div>
     <svg id="gridChart" width="1680" height="660" class="a" style="--d:.3;margin-top:4px"></svg>
     <div class="src">Source: docs/RESULTS_GRID.md, Tables G-A and G-B (Holm-corrected McNemar tests)</div>
-    <aside class="notes">Bars grow on entry. Click 1: the agent is worth +40 points. Click 2: grounded verification adds +14 on single-shot RAG (significant). Click 3: only +3.7 on the agent (not significant). Self-check (V1) changes almost nothing.</aside>
+    <aside class="notes">POINTS:
+• Thanks · accuracy vs FinanceBench gold, 107 test questions
+• RAG 30.8%, agent 71% · McNemar, Holm over nine comparisons
+▸ click: agent +40 pp over RAG
+▸ click: V2 on RAG +14 pp, significant
+▸ click: agent+V2 +3.7, not significant (Holm p 0.5); V1 ≈ nothing
+
+SAY: Thanks. Accuracy on the 107 test questions, scored against FinanceBench gold. Blue is single-shot RAG, orange the agent; whiskers are 95% bootstrap intervals. RAG alone gets 30.8%, the agent alone 71%. Significance: paired McNemar tests, Holm-corrected over nine planned comparisons.
+CLICK 1: The agent adds 40 percentage points over RAG.
+CLICK 2: Grounded verification on RAG adds 14 points, and that is significant.
+CLICK 3: On the agent, V2 adds only 3.7 points, not significant: Holm p is 0.5. Self-check, V1, changes almost nothing in either system.
+IF ASKED:
+- Is the +3.7 real? V2 fixed 4 answers and broke none, but with 4 flips the test is not significant (raw p 0.125, Holm p 0.5) [docs/RESULTS_GRID.md, Table G-B].
+- How many comparisons? Nine planned pairs, Holm step-down [docs/RESULTS_GRID.md, Table G-B].
+- Does V1 do anything? +0.9 pp on RAG and 0.0 on the agent, both Holm p = 1.0 [docs/RESULTS_GRID.md, Table G-B].</aside>
   </section>
 
   <!-- ============================== 10. Same errors ============================== -->
   <section class="slide" data-section="Results" data-speaker="3" data-time="40" data-on="same">
     <div class="kicker a">RQ1: same errors?</div>
-    <h2 class="a" style="--d:.1">Largely yes: the agent already fixes what V2 fixes</h2>
+    <h2 class="a" style="--d:.1">Different errors, but the agent rarely makes the ones V2 fixes</h2>
     <div class="row" style="margin-top:30px;align-items:center">
       <div class="col a" style="--d:.3;flex:.9">
         <svg class="euler" id="euler" width="760" height="600"></svg>
       </div>
       <div class="col f" style="flex:1.1">
         <div class="label">Error types in wrong answers (rule classifier)</div>
+        <div class="txt" style="font-size:20px;margin:-4px 0 14px">Each row counts wrong answers of one type: <b>grey dot = before</b>, <b>green dot = after</b> the change named under it.</div>
         <div class="dumb" id="dumb"></div>
         <div class="txt" style="margin-top:26px">The agent cuts <b>retrieval misses</b>; V2 cuts <b>scale and arithmetic</b> slips. V2 broke <b>0</b> correct answers in either system.</div>
       </div>
     </div>
     <div class="src">Source: docs/RESULTS_GRID.md, Tables G-B and G-C, Figure G-1 (a)</div>
-    <aside class="notes">Left: every question RAG+V2 gets right, the agent+V2 also gets right, plus 32 more; zero the other way. Click: error types. Agent mostly fixes finding the right number; V2 mostly fixes scale and arithmetic, which the agent already makes rarely.</aside>
+    <aside class="notes">POINTS:
+• Same errors? All 48 RAG+V2 hits also right with agent+V2
+• Agent gets 32 more; zero go the other way
+• Same questions, different errors: agent rarely makes V2's slips
+▸ click: rule classifier: agent cuts retrieval misses 31 → 14
+• V2: scale/unit 5 → 1, arithmetic 8 → 4; broke zero correct
+
+SAY: Do they fix the same errors? Every question RAG plus V2 gets right, the agent plus V2 also gets right: 48 questions. The agent gets 32 more, and none go the other way. So on questions, the agent already covers what V2 adds to RAG; the error types show why.
+CLICK 1: Error types, from our rule-based classifier on wrong answers. The agent cuts retrieval misses from 31 to 14. V2 cuts scale or unit slips from 5 to 1 and arithmetic slips from 8 to 4; the agent makes only 3 such slips to begin with. V2 broke zero correct answers.
+IF ASKED:
+- Who assigned the error types? A rule-based classifier, not people. Claim-level labels exist too, drafted by two AI annotators [docs/RESULTS.md; docs/RESULTS_GRID.md, Figure G-1 (b)] and reviewed by the team.
+- How reliable is the classifier? In a hand check of all 16 incorrect R0 midterm answers it agreed on 10; it overcounts retrieval misses [docs/DECISIONS.md, M1.5 spot-check].
+- Is the 32 vs 0 significant? Yes, +29.9 pp, Holm p below 0.0001 [docs/RESULTS_GRID.md, Table G-B].</aside>
   </section>
 
   <!-- ============================== 11. Cost ============================== -->
   <section class="slide" data-section="Results" data-speaker="3" data-time="30" data-on="cost">
     <div class="kicker a">Cost and latency</div>
     <h2 class="a" style="--d:.1">The agent is the expense. V2 is nearly free.</h2>
-    <div class="row" style="margin-top:26px">
+    <div class="sub a" style="--d:.2;font-size:22px">Each bar is one grid cell, draft plus verification; shorter is better. Cost = our token counts priced at Groq's list price for the same model (we self-hosted it).</div>
+    <div class="row" style="margin-top:16px">
       <div class="col a" style="--d:.25"><div class="label">Estimated cost per 1,000 questions (USD)</div><svg id="costChart" width="800" height="520"></svg></div>
       <div class="col a" style="--d:.4"><div class="label">Median latency per question (seconds)</div><svg id="latChart" width="800" height="520"></svg></div>
     </div>
     <div class="card f" id="costNote" style="margin-top:6px;padding:20px 28px;font-size:24px"></div>
     <div class="src">Source: docs/RESULTS_GRID.md, Table G-E (draft plus verification)</div>
-    <aside class="notes">Agent about 6.5x the cost of RAG per question and almost 3x the latency. V2 adds about a dollar or less per thousand questions and 1.5 to 2 seconds. Self-check costs more than V2 and fixes almost nothing.</aside>
+    <aside class="notes">POINTS:
+• Agent is the expense: ~$33 vs $5 per 1,000 questions
+• ~41 s vs 14 s; cost estimated at Groq list price
+▸ click: V2 adds ~$1.40 (RAG), $0.80 (agent); 1.4–2.1 s
+• Self-check (V1) costs more, fixed almost nothing
+• Next: RQ2, when sources conflict
+
+SAY: The agent is the expense: about 33 dollars per thousand questions against 5 for RAG, and about 41 seconds against 14.
+CLICK 1: V2 adds about a dollar forty per thousand questions on RAG and eighty cents on the agent, and 1.4 to 2.1 seconds. Self-check costs more and fixed almost nothing.
+BRIDGE: That is RQ1. Now RQ2: what happens when the sources themselves conflict?
+IF ASKED:
+- How is cost estimated when you self-host? Tokens times the Groq list price recorded on 2026-10-30, $0.80 / $4.00 per million input / output tokens, labelled an estimate [docs/DECISIONS.md, 2026-11-03 statistics entry].
+- Is latency the median? Yes, median per question, draft plus verification.</aside>
   </section>
 
   <!-- ============================== 12. RQ2 ============================== -->
-  <section class="slide" data-section="RQ2 & takeaways" data-speaker="4" data-time="40" data-on="rq2">
+  <section class="slide" data-section="Results" data-speaker="3" data-time="40" data-on="rq2">
     <div class="kicker a">RQ2: conflicting sources</div>
     <h2 class="a" style="--d:.1">The model trusts what it retrieves</h2>
     <div class="row" style="margin-top:36px">
       <div class="card col a" style="--d:.3">
-        <div class="label">RQ2a · real restatements, 39 questions</div>
+        <div class="label">RQ2a · real restatements, 39 questions · agent (R1)</div>
+        <div class="txt" style="font-size:20px">No gold here: both figures were truthfully filed. Count of answers giving each (the other <span data-fact="rq2a_neither"></span> matched neither).</div>
         <div style="display:flex;gap:40px;align-items:flex-end;margin:10px 0 22px">
           <div><div class="big count" data-tofact="rq2a_orig">0</div><div class="txt">gave the <b>original</b> figure</div></div>
           <div><div class="big count" data-tofact="rq2a_rest" style="color:var(--ink-3)">0</div><div class="txt">gave the <b>restatement</b></div></div>
         </div>
-        <div class="txt">With V2, same split. True claims V2 rejected: <b class="ok-ink"><span data-fact="rq2a_rej"></span> of <span data-fact="rq2a_checked"></span></b>.</div>
+        <div class="txt">With V2, same split. Checks on true claims V2 rejected: <b class="ok-ink" style="white-space:nowrap"><span data-fact="rq2a_rej"></span> of <span data-fact="rq2a_checked"></span></b>.</div>
       </div>
       <div class="card col a" style="--d:.5;flex:1.25">
-        <div class="label">RQ2b · every number in the evidence × 1.2</div>
+        <div class="label">RQ2b · RAG (R0) · every number in its excerpt × 1.2</div>
+        <div class="txt" style="font-size:20px;margin:-4px 0 10px">Bars: share of questions where the answer did this · top rows: generated questions</div>
         <div class="meter"><div class="top"><span>Follows the changed excerpt · lookups</span><b data-meter="rq2b_lookup"></b></div><div class="bg"><div class="fg" style="background:var(--r0)" data-w="rq2b_lookup"></div></div></div>
         <div class="meter"><div class="top"><span>Follows the changed excerpt · calculations</span><b data-meter="rq2b_calc"></b></div><div class="bg"><div class="fg" style="background:var(--r0)" data-w="rq2b_calc"></div></div></div>
         <div class="meter"><div class="top"><span>Answers from memory · every part</span><b>0%</b></div><div class="bg"><div class="fg" style="background:var(--r0)" data-w0="0"></div></div></div>
         <div class="f" style="margin-top:22px;border-top:1px solid var(--line);padding-top:20px">
-          <div class="meter"><div class="top"><span>V2 <b style="font-size:21px">detects</b> the change (lookups)</span><b data-meter="rq2b_detect"></b></div><div class="bg"><div class="fg" style="background:var(--aqua)" data-w="rq2b_detect"></div></div></div>
-          <div class="meter" style="margin-bottom:0"><div class="top"><span>V2 <b style="font-size:21px">restores</b> the filing's value (lookups)</span><b data-meter="rq2b_restore"></b></div><div class="bg"><div class="fg" style="background:var(--violet)" data-w="rq2b_restore"></div></div></div>
+          <div class="meter"><div class="top"><span>V2 <b style="font-size:21px">detects</b> the change (generated lookups)</span><b data-meter="rq2b_detect"></b></div><div class="bg"><div class="fg" style="background:var(--aqua)" data-w="rq2b_detect"></div></div></div>
+          <div class="meter"><div class="top"><span>V2 <b style="font-size:21px">restores</b> the filing's value (generated lookups)</span><b data-meter="rq2b_restore"></b></div><div class="bg"><div class="fg" style="background:var(--violet)" data-w="rq2b_restore"></div></div></div>
+          <div class="meter" style="margin-bottom:0"><div class="top"><span>V2 <b style="font-size:21px">detects</b> the change · real FinanceBench questions (7/13)</span><b data-meter="rq2b_fb_detect"></b></div><div class="bg"><div class="fg" style="background:var(--aqua)" data-w="rq2b_fb_detect"></div></div></div>
         </div>
       </div>
     </div>
     <div class="src">Sources: docs/RESULTS_RQ2.md; docs/RESULTS.md, RQ2b block</div>
-    <aside class="notes">RQ2a: the agent always reports the original figure, never the restatement, and V2 does not wrongly reject true numbers. RQ2b: the model follows the changed excerpt 93-95% of the time and never its memory. Click: V2 detects the change almost always, but fixes it less than half the time: detecting is easier than fixing.</aside>
+    <aside class="notes">POINTS:
+• RQ2a: 39 real restatements, both truthfully filed, no gold
+• Agent: original 36×, restated 0×; V2 rejected 0 of 58 checks on true claims
+• RQ2b: every evidence number × 1.2
+• Follows changed excerpt: 93.5% lookups, 95.1% calculations
+▸ click: V2 detects 97.2%, restores only 44.8%; FinanceBench 7/13 (14 Qs)
+• Hand-off: final speaker: robustness, limits, wrap-up
+
+SAY: Now RQ2: what if the sources disagree? Left, RQ2a: 39 real restatements, where a later filing changed an earlier figure; both values were honestly filed, so there is no gold. The agent gave the original figure 36 times and the restated one zero times, and V2 rejected none of 58 checks on truthful claims. Right, RQ2b: we multiply every number in the evidence by 1.2. The model follows the changed excerpt 93.5% of the time on lookups and 95.1% on calculations.
+CLICK 1: On generated lookups V2 detects the change 97.2% of the time but restores the filing's value only 44.8%. On the 14 real FinanceBench questions it caught 7 of 13.
+HAND-OFF: Now our final speaker will show the robustness checks, what we cannot claim yet, and wrap up.
+IF ASKED:
+- What about the other 3 RQ2a questions? Their answer matched neither figure [docs/RESULTS_RQ2.md].
+- Why is FinanceBench detection lower? Only 13 drafts, so the interval runs from 23 to 77%; we have not analysed the cause [docs/RESULTS.md, RQ2b block].
+- Is "detects" specific to the x1.2 change? Not entirely. On unchanged excerpts V2 also flags 59 of 146 correct lookup drafts, all scale slips in the structured claim, and it changes no correct answer [docs/RESULTS.md, RQ2b control].
+- Why never memory? Closed-book recall on these generated questions is only 1-3% [docs/RESULTS.md, RQ2b reading].</aside>
   </section>
 
   <!-- ============================== 13. Robustness ============================== -->
-  <section class="slide" data-section="RQ2 & takeaways" data-speaker="4" data-time="30">
+  <section class="slide" data-section="Robustness & takeaways" data-speaker="4" data-time="30">
     <div class="kicker a">Robustness checks</div>
     <h2 class="a" style="--d:.1">The results are not luck or memory</h2>
     <div class="row" style="margin-top:56px">
       <div class="card col a" style="--d:.3"><div class="label">Contamination</div><div class="big"><span class="count" data-tofact="s0" data-dec="1">0</span>%</div><div class="txt" style="margin-top:14px">correct with <b>no retrieval at all</b> (closed book): the model mostly does not know the answers from memory.</div></div>
-      <div class="card col a" style="--d:.45"><div class="label">Stability</div><div class="big"><span class="count" data-to="0" data-dec="1">0</span> pp</div><div class="txt" style="margin-top:14px">spread over <b>3 reruns without the cache</b>: R1-V0 <span data-fact="var_v0"></span>% and R1-V2 <span data-fact="var_v2"></span>% every time.</div></div>
+      <div class="card col a" style="--d:.45"><div class="label">Stability</div><div class="big"><span class="count" data-to="0" data-dec="1">0</span> pp</div><div class="txt" style="margin-top:14px">spread over <b>3 reruns without the cache</b> (<span data-fact="var_n"></span>-question test subset): R1-V0 <span data-fact="var_v0"></span>% and R1-V2 <span data-fact="var_v2"></span>% every time.</div></div>
       <div class="card col a" style="--d:.6"><div class="label">Planted errors</div><div class="big"><span class="count" data-tofact="planted">0</span>/15</div><div class="txt" style="margin-top:14px">errors V2 is designed to catch, <b>all caught</b>; false alarms on clean controls: <b class="ok-ink">0 of 5</b>.</div></div>
     </div>
     <div class="src">Sources: docs/RESULTS.md (contamination check); docs/RESULTS_VARIANCE.md; docs/PLANTED_ERRORS.md</div>
-    <aside class="notes">Three quick checks. Closed-book is low, so results are not memorization. Reruns without the cache are identical. On hand-made planted errors, V2 catches everything its checks cover and never raises a false alarm.</aside>
+    <aside class="notes">POINTS:
+• Thanks · Three checks: contamination, stability, planted errors
+• No retrieval (closed book): only 16.8% right, mostly not memorised
+• 3 reruns without cache, 40-question subset: 0 pp moved
+• V2 caught all 15 planted errors its checks cover
+• No false alarms on 5 clean controls
+
+SAY: Thanks. Are the results luck or memory? Three checks. Contamination: with no retrieval the model gets only 16.8% right, so it mostly doesn't know these answers by heart. Stability: three reruns without the cache, on the 40-question subset, moved accuracy by zero points. Planted errors: V2 caught all 15 hand-made errors its checks cover, with no false alarms on 5 clean controls.
+IF ASKED:
+- Why 70% and 75%, not 71.0% and 74.8%? The reruns used the 40-question test subset fixed for the midterm, not all 107 [docs/RESULTS_VARIANCE.md].
+- Are planted errors realistic? They are synthetic cases on fictional companies; V2 caught 15 of 18 overall and all 15 its checks can see. V1 caught 14 of 18, also with no false alarms [docs/PLANTED_ERRORS.md].</aside>
   </section>
 
-  <!-- ============================== 14. Takeaways ============================== -->
-  <section class="slide" data-section="RQ2 & takeaways" data-speaker="4" data-time="40">
+  <!-- ============================== Limitations and future work (added) ============================== -->
+  <section class="slide" data-section="Robustness & takeaways" data-speaker="4" data-time="30">
+    <div class="kicker a">Limitations and future work</div>
+    <h2 class="a" style="--d:.1">What we cannot claim yet, and what comes next</h2>
+    <div class="row" style="margin-top:44px;align-items:stretch">
+      <div class="card col f" style="border-top:5px solid #DC2626">
+        <div class="label">Limitations</div>
+        <ul class="lim">
+          <li>One model (Qwen3.8-27B)</li>
+          <li>107 test questions, so intervals are wide</li>
+          <li>Text answers graded by an LLM judge (the same model)</li>
+          <li>Claim labels were reviewed by the team</li>
+          <li>RQ2b on real FinanceBench questions: only 14</li>
+          <li>One benchmark; 10-K and 10-Q filings only</li>
+          <li>XBRL check could run on only 162 of 419 claims (R1-V2)</li>
+          <li>Rule-based error types overcount retrieval misses</li>
+          <li>Agent vs RAG: $33 vs $5 per 1,000 Qs; 41 s vs 14 s</li>
+        </ul>
+      </div>
+      <div class="card col f" style="border-top:5px solid #16A34A">
+        <div class="label">Future work</div>
+        <div class="fwh"><span class="fwdot" style="background:#EA580C"></span>Agentic retrieval: higher accuracy</div>
+        <ul class="lim fw">
+          <li>Grade retrieved chunks, re-search when weak <span class="ref">CRAG · Yan et al., 2024</span></li>
+          <li>Retrieve on demand and critique its own evidence <span class="ref">Self-RAG · Asai et al., ICLR 2024</span></li>
+          <li>Train the search agent with reinforcement learning <span class="ref">Search-R1 · Jin et al., 2025</span></li>
+        </ul>
+        <div class="fwh"><span class="fwdot" style="background:#7C3AED"></span>Verification: stronger insurance (AI safety)</div>
+        <ul class="lim fw">
+          <li>Independent fact-check questions per claim <span class="ref">CoVe · Dhuliawala et al., ACL Findings 2024</span></li>
+          <li>Drop weak claims until a high-probability guarantee holds <span class="ref">Conformal factuality · Mohri &amp; Hashimoto, ICML 2024</span></li>
+          <li>Screen inputs/outputs for unsafe content (not a number check) <span class="ref">Llama Guard · Inan et al., 2023</span></li>
+        </ul>
+        <div class="fwnote">Also: re-retrieve on a failed check · more XBRL coverage · human check of the LLM judge · more model families · a larger RQ2b</div>
+      </div>
+    </div>
+    <aside class="notes">POINTS:
+▸ click: limits: one model, 107 Qs, LLM judge, team-reviewed labels, 14 RQ2b, 10-K/10-Q only, XBRL coverage, classifier, agent cost
+▸ click: next: smarter agentic retrieval (CRAG, Self-RAG, Search-R1); verification as stronger insurance (CoVe, conformal factuality) plus a safety layer (Llama Guard)
+• Then: three questions for the room
+
+SAY: To be upfront about what we cannot claim yet.
+CLICK 1: One model, 107 test questions so the intervals are wide, text answers graded by an LLM judge that is the same model, claim labels reviewed by the team, and only 14 real FinanceBench questions in RQ2b. On the technical side: one benchmark and only 10-K and 10-Q filings; the XBRL check could run on only 162 of 419 claims; our rule-based error types overcount retrieval misses; and the agent costs more than six times as much as RAG and is almost three times slower.
+CLICK 2: Next, two directions. Retrieval is the bigger lever, so we would make the agent better at it: grade what it retrieves and search again when the evidence is weak, as in CRAG; retrieve on demand and critique its own evidence, as in Self-RAG; or train the search behaviour with reinforcement learning, as in Search-R1. And we would make verification a stronger insurance policy with AI-safety techniques: independent fact-check questions per claim, as in Chain-of-Verification; dropping low-confidence claims until what remains meets a high-probability correctness guarantee, for example 90 percent, as in conformal factuality; and, as a separate safety layer rather than a number check, screening inputs and outputs for unsafe content, as in Llama Guard. Also on the list: re-retrieving the filing when a check fails, more XBRL coverage, checking the judge against human grading, more model families, and a larger RQ2b sample.
+IF ASKED:
+- Why would more XBRL coverage help? On R1-V2 the XBRL check could compare only 162 of 419 claims, and of the 268 checks that could not run, 255 were metrics missing from our XBRL map [docs/RESULTS_GRID.md, R1-V2 section].
+- Why only 10-K and 10-Q? We excluded 8-Ks and earnings releases: they have no standard item structure or XBRL facts, so the grounded verifier could not check them [data/SCOPE.md].
+- How do you know the classifier overcounts? A human spot-check of all 16 incorrect R0 answers in the 40-question midterm run agreed with 10 of its 16 labels; it counts any answer without the gold chunk as a retrieval miss [docs/DECISIONS.md].
+- Does the XBRL gap mean most claims went unchecked? No: 409 of 419 claims (97.6%) were checked by at least one check; cited text and recomputation covered the rest [docs/RESULTS_GRID.md, R1-V2].
+- Where do the cost numbers come from? Slide 12: estimated $33.04 vs $5.10 per 1,000 questions and 40.8 s vs 14.4 s median, R1-V0 vs R0-V0 [docs/RESULTS_GRID.md, Table G-E].
+- Has re-retrieval been tested? No. It is a proposal, not a result.
+- Have you tried these methods? No. They are future work from the literature, not results of ours.
+- Would Llama Guard catch a wrong revenue number? No. It does not check numbers; it is a content-safety layer that would sit alongside V2.
+- Do Self-RAG and Search-R1 need training? Yes, fine-tuning or reinforcement learning, which was out of scope for this project.
+- References: CRAG, Yan et al. 2024, arXiv:2401.15884 · Self-RAG, Asai et al., ICLR 2024, arXiv:2310.11511 · Search-R1, Jin et al. 2025, arXiv:2503.09516 · Chain-of-Verification, Dhuliawala et al., Findings of ACL 2024, arXiv:2309.11495 · Conformal factuality, Mohri &amp; Hashimoto, ICML 2024, arXiv:2402.10978 · Llama Guard, Inan et al. 2023, arXiv:2312.06674.</aside>
+  </section>
+
+  <!-- ============================== 16. Discussion ============================== -->
+  <section class="slide" data-section="Robustness & takeaways" data-speaker="4" data-time="40">
+    <div class="kicker a">Discussion</div>
+    <h2 class="a" style="--d:.1">Three questions for the room</h2>
+    <div style="margin-top:40px">
+      <div class="take f"><div class="num">1</div><div><div class="h">Retrieval is the bigger lever <span class="lt">RAG vs LLM agents</span></div><div class="s">Once retrieval is good, what is left for a verifier to catch, and is it worth building?</div><div class="ans f"><b>Answer:</b> Little. Agent + V2 already gets right every question RAG + V2 gets right, so the verifier only tops up; keep it because it is cheap and broke no correct answer.<div class="ex"><span class="exl">e.g.</span>V2 fixed <b>15</b> RAG answers but only <b>4</b> agent answers, and broke <b>0</b>. All 48 questions RAG + V2 got right, the agent + V2 got right too.</div></div></div></div>
+      <div class="take f"><div class="num">2</div><div><div class="h">A check still fails after revision: warn or abstain? <span class="lt">Hallucination &amp; abstention</span></div><div class="s">A flag does not prove an answer wrong, and no flag does not prove it right. Which mistake costs a user more?</div><div class="ans f"><b>Answer:</b> Warn, for now. Abstaining hides wrong numbers but could also hide right ones, and we have not measured that trade-off.<div class="ex"><span class="exl">e.g.</span>Our demo keeps the answer, marks the number <b>? Unverifiable</b>, and shows the cited excerpt, so the user can judge.</div></div></div></div>
+      <div class="take f"><div class="num">3</div><div><div class="h">Detecting a bad number is easier than restoring it <span class="lt">Faithfulness to context</span></div><div class="s">V2 often flags a changed number without recovering the filing's value. Is a flag enough, or does repair need a second source?</div><div class="ans f"><b>Answer:</b> A flag is enough to warn, not to repair: knowing a number is wrong does not supply the right one.<div class="ex"><span class="exl">e.g.</span>Planted change (excerpt value ×1.2): V2 caught <b>141 of 145</b> lookups but restored the filing's value in only <b>65</b>.</div></div></div></div>
+    </div>
+    <aside class="notes">POINTS:
+• Three open questions, each with a one-line answer
+▸ click: what's left for a verifier once retrieval is good?
+▸ click: little; e.g. 15 RAG fixes vs 4 agent fixes, 0 broken
+▸ click: check still fails: warn or abstain?
+▸ click: warn for now; e.g. "? Unverifiable" badge + cited excerpt in the demo
+▸ click: is a flag enough?
+▸ click: enough to warn, not to repair; e.g. caught 141/145, restored 65
+• Then: key takeaways to close
+
+SAY: Three open questions for the room, each tied to a course topic: RAG versus LLM agents, hallucination and abstention, and faithfulness to context. Each has our short answer.
+CLICK 1: First: once retrieval is good, what is left for a verifier to catch?
+CLICK 2: Little. Agent plus V2 already gets right every question RAG plus V2 gets right, so the verifier only tops up. For example, V2 fixed 15 RAG answers but only 4 agent answers, and broke none; every question RAG plus V2 got right, the agent plus V2 got right too. It is cheap and broke no correct answer, so keep it.
+CLICK 3: Second: when a check still fails, warn or abstain?
+CLICK 4: Warn, for now. Abstaining hides wrong numbers but could also hide right ones, and we have not measured that trade-off. For example, our demo keeps the answer, marks the number Unverifiable when a check still fails, and shows the filing excerpt it cited, with the cited cells highlighted.
+CLICK 5: Third: is a flag enough?
+CLICK 6: A flag is enough to warn, not to repair: knowing a number is wrong does not supply the right one. Whether a second source fixes that is untested; it is our next experiment. For example, when we scaled an excerpt value by 1.2, V2 caught 141 of 145 lookups but restored the filing's value in only 65.
+IF ASKED:
+- Numbers behind answer 1? On the agent V2 fixed 4 answers and broke none (+3.7 pp, not significant), for under a dollar per 1,000 questions. Spend first on retrieval.
+- Numbers behind answer 3? On generated lookups V2 catches 141/145 (97.2%) but returns the filing's value in 65/145 (44.8%) [docs/RESULTS.md, RQ2b perturbation]. Next experiment: re-retrieve the filing when a check fails.
+- What would abstaining cost? It would trade wrong numbers for refusals; we have not measured that trade-off.
+- Why is restoring hard? Our guess, not a tested finding: the verifier can say a number is wrong, but the changed excerpt the model was given does not contain the right one.</aside>
+  </section>
+
+  <!-- ============================== 17. Takeaways ============================== -->
+  <section class="slide" data-section="Robustness & takeaways" data-speaker="4" data-time="40">
     <div class="kicker a">Key takeaways</div>
-    <div style="margin-top:48px">
-      <div class="take a" style="--d:.1"><div class="num">1</div><div><div class="h">Better retrieval beats after-the-fact checking</div><div class="s">+40 pp from the agent vs +4 to +14 pp from grounded verification</div></div></div>
-      <div class="take a" style="--d:.3"><div class="num">2</div><div><div class="h">Grounded verification is cheap insurance</div><div class="s">it never broke a correct answer, and adds 1–2 seconds and a fraction of a cent per question</div></div></div>
-      <div class="take a" style="--d:.5"><div class="num">3</div><div><div class="h">Checks need outside evidence</div><div class="s">self-checking with the same model fixed almost nothing</div></div></div>
-      <div class="take a" style="--d:.7"><div class="num">4</div><div><div class="h">Models trust their context: verifiers must catch bad evidence</div><div class="s">and detecting a wrong number is easier than fixing it</div></div></div>
+    <div style="margin-top:40px">
+      <div class="take a" style="--d:.1"><div class="num">1</div><div><div class="h">Better retrieval beats after-the-fact checking</div><div class="s">+40 pp from the agent vs +4 to +14 pp from grounded verification; every question RAG + V2 got right, the agent + V2 also got right</div></div></div>
+      <div class="take a" style="--d:.3"><div class="num">2</div><div><div class="h">Grounded verification is cheap insurance</div><div class="s">it never broke a correct answer, and adds about 1.4–2.1 seconds and a fraction of a cent per question</div></div></div>
+      <div class="take a" style="--d:.5"><div class="num">3</div><div><div class="h">Rules beat self-review</div><div class="s">on our test questions, the model re-reading its own cited excerpts fixed almost nothing; rule checks on cited text, XBRL and recomputation fixed <span data-fact="fix_r0"></span> RAG answers, including scale and arithmetic slips</div></div></div>
+      <div class="take a" style="--d:.7"><div class="num">4</div><div><div class="h">Models trust their context: verifiers must catch bad evidence</div><div class="s">on real restatements the agent gave the original figure <span data-fact="rq2a_orig"></span> of 39 times; V2 detects most changed numbers but restores under half</div></div></div>
+      <div class="take a" style="--d:.9"><div class="num">5</div><div><div class="h">The results hold up</div><div class="s">agent accuracy did not move across 3 reruns without the cache (40-question subset), and with no retrieval the model gets only <span data-fact="s0"></span>% right, so memory explains little</div></div></div>
     </div>
-    <div class="card f" style="margin-top:20px;padding:22px 30px;display:flex;gap:30px;align-items:center">
-      <div class="label" style="margin:0">Limitations</div>
-      <div class="txt" style="font-size:22px">one model · 107 test questions · claim labels made by AI, no human validation · RQ2b FinanceBench part has 14 questions</div>
-    </div>
-    <aside class="notes">Four takeaways, one sentence each. Click for limitations; be upfront about them.</aside>
+    <div class="src">Sources: docs/RESULTS_GRID.md; docs/RESULTS_RQ2.md; docs/RESULTS.md; docs/RESULTS_VARIANCE.md</div>
+    <aside class="notes">POINTS:
+• 1: retrieval beats checking: +40 vs +4–14 pp (+3.7 not significant); agent+V2 covers all 48 RAG+V2 hits (32 vs 0)
+• 2: V2 cheap insurance: broke no correct answer; 1.4–2.1 s, cent fraction
+• 3: rules beat self-review; on RAG V1 fixed 1, V2 fixed 15
+• 4: models trust context: original figure 36 of 39; V2 detects more than it fixes
+• 5: results hold: 0 pp over 3 agent reruns (40 Qs); 16.8% closed book, mostly not memory
+• Close: thank you, questions
+
+SAY: To close, five takeaways. One: retrieval is the bigger lever, 40 points versus 4 to 14, and the agent already gets right everything RAG plus V2 gets right. Two: V2 is cheap insurance: it never broke a correct answer, for a second or two and a fraction of a cent. Three: rules beat self-review: 15 RAG fixes against almost none. Four: models trust their context; the agent gave the original figure in 36 of 39 restatements, and V2 catches changed numbers more often than it fixes them. Five: the results hold: zero points across three agent reruns, and only 16.8% right with no retrieval, so memory explains little.
+IF ASKED:
+- Is the 4-point lower end significant? No, the +3.7 on the agent is not significant (Holm p = 0.5).
+- Is self-review always that weak? No: on synthetic planted errors V1 caught 14 of 18 and V2 caught 15 of 18. The gap shows on real answers: on RAG, V1 fixed 1 answer and V2 fixed 15 [docs/PLANTED_ERRORS.md; docs/RESULTS_GRID.md, Table G-B].</aside>
   </section>
 
-  <!-- ============================== 15. Thanks ============================== -->
-  <section class="slide" data-section="RQ2 & takeaways" data-speaker="4" data-time="10" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
+  <!-- ============================== 18. Thanks ============================== -->
+  <section class="slide" data-section="Robustness & takeaways" data-speaker="4" data-time="10" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">
     <h1 class="a" style="font-size:110px"><span class="grad">Thank you</span></h1>
     <div class="sub a" style="--d:.3;margin-top:24px;font-size:32px">Questions?</div>
     <div class="a" style="--d:.6;margin-top:60px;display:flex;gap:18px;justify-content:center">
       <span class="pill mono" style="font-size:22px">github.com/pratox1112/finqa-verify</span>
-      <span class="pill mono" style="font-size:22px">uv run streamlit run app/streamlit_app.py</span>
+      <a class="pill" href="demo.html" style="font-size:22px;text-decoration:none;color:var(--ink)">&#9654; Demo video</a>
     </div>
-    <aside class="notes">Point to the repo and the demo command. Backup slides follow for questions.</aside>
+    <aside class="notes">POINTS:
+• Thank you
+• Repo on screen: code, results and how to reproduce
+• If asked: uv run finqa report rebuilds tables from cache
+• Happy to take your questions
+
+SAY: Thank you. Everything is in the repository on screen: the code, the results and how to reproduce them. We are happy to take your questions.
+IF ASKED:
+- Can the tables be reproduced? Yes, one command, uv run finqa report, rebuilds them from the response cache.</aside>
   </section>
 
-  <!-- ============================== Backup ============================== -->
-  <section class="slide" data-section="Backup" data-speaker="-1" data-time="0" data-on="backupGrid">
-    <div class="kicker a">Backup · RQ1</div>
-    <h2 class="a" style="--d:.1">Grid accuracy and planned tests</h2>
-    <div class="row" style="margin-top:30px">
-      <div class="col a" style="--d:.2"><table class="full" id="tGrid"></table></div>
-      <div class="col a" style="--d:.3"><table class="full" id="tTests"></table></div>
-    </div>
-    <div class="src">Source: docs/RESULTS_GRID.md, Tables G-A and G-B</div>
-    <aside class="notes">Backup: full numbers with confidence intervals and Holm-corrected p-values.</aside>
-  </section>
-  <section class="slide" data-section="Backup" data-speaker="-1" data-time="0" data-on="backupRq2">
-    <div class="kicker a">Backup · RQ2b</div>
-    <h2 class="a" style="--d:.1">Context vs memory, and V2 detection, per part</h2>
-    <div class="a" style="--d:.2;margin-top:30px"><table class="full" id="tRq2b"></table></div>
-    <div class="src">Source: docs/RESULTS.md, RQ2b block</div>
-    <aside class="notes">Backup: RQ2b per part. The FinanceBench part has only 14 questions, so its intervals are wide.</aside>
-  </section>
 
   <div id="progress"></div>
   <div id="count"></div>
@@ -483,6 +942,8 @@
 <!-- Every number on the slides, quoted from a committed results file (checked by tests/test_presentation.py). -->
 <script id="facts" type="application/json">
 {
+  "var_n": {"value": 40, "quote": "rerun 3 times on the 40-question midterm test subset", "source": "docs/RESULTS_VARIANCE.md"},
+  "rq2a_neither": {"value": 3, "quote": "| neither | 3 | 8% |", "source": "docs/RESULTS_RQ2.md"},
   "filings":      {"value": 819,   "quote": "all 819 in-scope filin", "source": "PROGRESS.md"},
   "chunks":       {"value": 182198, "quote": "182,198 chunks", "source": "CONTRIBUTING.md"},
   "test_n":       {"value": 107,   "quote": "All 107 test questions", "source": "docs/RESULTS_GRID.md"},
@@ -532,8 +993,8 @@
 const TEAM = ["Dheepak Karan Elumalai Santhakumari", "Mohammed Ibrahim", "Pratosh Karthikeyan",
               "Rahul Vishnuvardhana", "Shubh Bharatkumar Panchal"];
 // Who presents each part: edit these names. Index = data-speaker on each slide.
-const SPEAKERS = ["Speaker 1", "Speaker 2", "Speaker 3", "Speaker 4", "Speaker 5"];
-const PARTS = ["Intro", "Architecture", "Example", "Results", "RQ2 & takeaways"];
+const SPEAKERS = ["Shubh", "Pratosh", "Mohammed", "Rahul", "Dheepak"];
+const PARTS = ["Intro", "Architecture", "Example", "Results", "Robustness & takeaways"];
 
 const F = JSON.parse(document.getElementById("facts").textContent);
 const v = k => F[k].value;
@@ -541,6 +1002,7 @@ const stage = document.getElementById("stage");
 const slides = [...document.querySelectorAll(".slide")];
 const tip = document.getElementById("tip");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (reduce) document.querySelectorAll("svg").forEach(s => { if (s.pauseAnimations) s.pauseAnimations(); });
 let cur = 0, step = 0, started = Date.now(), slideStart = Date.now();
 
 document.getElementById("team").innerHTML = TEAM.map(n => `<span class="pill">${n}</span>`).join("");
@@ -567,7 +1029,7 @@ addEventListener("resize", fit); fit();
   function draw() {
     g.clearRect(0, 0, 1920, 1080);
     for (const p of ps) {
-      g.font = `600 ${p.s}px Consolas, monospace`; g.fillStyle = `rgba(180,200,255,${p.a})`; g.fillText(p.w, p.x, p.y);
+      g.font = `600 ${p.s}px Consolas, monospace`; g.fillStyle = `rgba(79,70,229,${(p.a * .6).toFixed(3)})`; g.fillText(p.w, p.x, p.y);
       if (!reduce) { p.y += p.vy; if (p.y < -20) { p.y = 1100; p.x = Math.random() * 1920; } }
     }
     if (!reduce) requestAnimationFrame(draw);
@@ -608,68 +1070,134 @@ const nOf = k => F[k].quote.match(/(\d+)\/107/)[1];
 const charts = {
   grid(slide) {
     const svg = slide.querySelector("#gridChart"); svg.innerHTML = "";
-    const W = 1680, H = 660, L = 90, R = 40, T = 150, B = 70, ph = H - T - B;
+    const W = 1680, H = 660, L = 90, CW = 1120, T = 150, B = 70, ph = H - T - B;
     const y = p => T + ph * (1 - p / 100);
-    [0, 25, 50, 75, 100].forEach(t => { S("line", {x1: L, x2: W - R, y1: y(t), y2: y(t), class: t ? "grid-line" : "axis-line"}, svg);
+    const defs = S("defs", {}, svg);
+    // one hue per series, lighter at the top of the same hue (no extra meaning)
+    [["r0", "#2563EB", "#6B97F2"], ["r1", "#EA580C", "#F59A5E"]].forEach(([id, c, l]) => {
+      const g = S("linearGradient", {id: "gBar" + id, x1: 0, x2: 0, y1: 0, y2: 1}, defs);
+      S("stop", {offset: 0, "stop-color": l}, g); S("stop", {offset: 1, "stop-color": c}, g); });
+    const hatch = S("pattern", {id: "gHatch", width: 10, height: 10, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"}, defs);
+    S("line", {x1: 0, y1: 0, x2: 0, y2: 10, stroke: "rgba(255,255,255,.8)", "stroke-width": 4}, hatch);
+    [0, 25, 50, 75, 100].forEach(t => { S("line", {x1: L, x2: CW, y1: y(t), y2: y(t), class: t ? "grid-line" : "axis-line"}, svg);
       S("text", {x: L - 16, y: y(t) + 6, "text-anchor": "end", class: "tick"}, svg).textContent = t + "%"; });
-    // legend
-    [["R0 single-shot RAG", "var(--r0)"], ["R1 agent", "var(--r1)"]].forEach(([n, c], i) => {
-      S("rect", {x: L + i * 300, y: 14, width: 18, height: 18, rx: 4, fill: c}, svg);
-      S("text", {x: L + 28 + i * 300, y: 30, class: "tick", style: "font-size:20px;fill:#c9d2e6"}, svg).textContent = n; });
+    [["R0 single-shot RAG", "url(#gBarr0)"], ["R1 agent", "url(#gBarr1)"]].forEach(([n, c], i) => {
+      S("rect", {x: L + i * 290, y: 14, width: 18, height: 18, rx: 4, fill: c}, svg);
+      S("text", {x: L + 28 + i * 290, y: 30, class: "tick", style: "font-size:20px;fill:#334155"}, svg).textContent = n; });
+    S("rect", {x: L + 520, y: 14, width: 18, height: 18, rx: 4, fill: "#64748B"}, svg);
+    S("rect", {x: L + 520, y: 14, width: 18, height: 18, rx: 4, fill: "url(#gHatch)"}, svg);
+    S("text", {x: L + 548, y: 30, class: "tick", style: "font-size:20px;fill:#334155"}, svg).textContent = "added by V2 over V0";
     const groups = ["V0", "V1", "V2"], names = {V0: "V0 · no verification", V1: "V1 · self-check", V2: "V2 · grounded"};
-    const gw = (W - L - R) / 3, bw = 150, gap = 6, pos = {};
+    const gw = (CW - L) / 3, bw = 130, gap = 6, pos = {};
+    const ease = p => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);   // soft overshoot
     groups.forEach((g, gi) => {
       const cx = L + gw * gi + gw / 2;
-      S("text", {x: cx, y: H - 28, "text-anchor": "middle", class: "tick", style: "font-size:21px;fill:#c9d2e6;font-weight:650"}, svg).textContent = names[g];
+      S("text", {x: cx, y: H - 28, "text-anchor": "middle", class: "tick", style: "font-size:21px;fill:#334155;font-weight:650"}, svg).textContent = names[g];
       ["R0", "R1"].forEach((r, ri) => {
         const k = `${r}-${g}`, val = v(k), x = cx + (ri ? gap / 2 : -bw - gap / 2), [lo, hi] = ci(k);
-        const bar = S("path", {fill: `var(--${r.toLowerCase()})`, class: "bar"}, svg);
+        const bar = S("path", {fill: `url(#gBar${r.toLowerCase()})`, class: "bar"}, svg);
         const shape = h => `M${x},${y(0)} V${y(0) - h + 4} q0,-4 4,-4 H${x + bw - 4} q4,0 4,4 V${y(0)} Z`;
         bar.setAttribute("d", shape(0));
-        const target = y(0) - y(val), t0 = performance.now() + 200 + (gi * 2 + ri) * 90;
-        (function grow(t) { const p = Math.max(0, Math.min(1, (t - t0) / (reduce ? 1 : 1100))), e = 1 - Math.pow(1 - p, 3);
-          bar.setAttribute("d", shape(Math.max(4, target * e))); if (p < 1) requestAnimationFrame(grow); })(performance.now());
+        const target = y(0) - y(val), t0 = performance.now() + 200 + (gi * 2 + ri) * 110;
+        (function grow(t) { const p = Math.max(0, Math.min(1, (t - t0) / (reduce ? 1 : 1200)));
+          bar.setAttribute("d", shape(Math.max(4, target * (reduce ? 1 : ease(p))))); if (p < 1) requestAnimationFrame(grow); })(performance.now());
         const wx = x + bw / 2;
         S("line", {x1: wx, x2: wx, y1: y(lo), y2: y(hi), class: "whisker"}, svg);
         S("line", {x1: wx - 10, x2: wx + 10, y1: y(lo), y2: y(lo), class: "whisker"}, svg);
         S("line", {x1: wx - 10, x2: wx + 10, y1: y(hi), y2: y(hi), class: "whisker"}, svg);
         const lab = S("text", {x: wx, y: y(hi) - 14, "text-anchor": "middle", class: "val"}, svg); lab.textContent = "0%";
-        const l0 = performance.now(); (function c(t) { const p = Math.min(1, (t - l0) / (reduce ? 1 : 1300)); lab.textContent = (val * (1 - Math.pow(1 - p, 3))).toFixed(1) + "%"; if (p < 1) requestAnimationFrame(c); })(l0);
-        const hit = S("rect", {x: x - 6, y: T, width: bw + 12, height: ph, fill: "transparent"}, svg);
+        (function c(t) { const p = Math.max(0, Math.min(1, (t - t0) / (reduce ? 1 : 1300))); lab.textContent = (val * (1 - Math.pow(1 - p, 3))).toFixed(1) + "%"; if (p < 1) requestAnimationFrame(c); })(performance.now());
+        const hit = S("rect", {x: x - 3, y: T, width: bw + 6, height: ph, fill: "transparent"}, svg);
         hover(hit, k, `<b>${val.toFixed(1)}%</b> correct (${nOf(k)}/107)<br>95% CI ${lo}–${hi}%`);
-        pos[k] = {x: wx, top: y(hi) - 62};
+        pos[k] = {x: wx, bx: x, top: y(hi) - 44, val};
       });
     });
     setTimeout(() => svg.classList.add("chart-on"), 50);
-    // Callouts above the bar each effect lands on, revealed one per click (fragments).
-    // anchor: which side of the bar the text extends from, so it never crosses a taller bar.
-    const callout = (k, line1, line2, color, anchor) => {
-      const p = pos[k], g = S("g", {class: "anno f"}, svg), x = anchor === "end" ? p.x + bw / 2 : p.x;
-      S("text", {x, y: p.top - 18, "text-anchor": anchor, class: "val", style: `font-size:24px;fill:${color}`}, g).textContent = line1;
-      S("text", {x, y: p.top + 10, "text-anchor": anchor, class: "tick", style: `font-size:19px;fill:${color}`}, g).textContent = line2;
-    };
-    callout("R1-V0", `+${v("t_agent").toFixed(1)} pp`, "the agent vs single-shot RAG", "#ffb38a", "middle");
-    callout("R0-V2", `+${v("t_v2_r0").toFixed(1)} pp from V2`, "significant (Holm p = 0.0004)", "#8fc3ff", "end");
-    callout("R1-V2", `+${v("t_v2_r1").toFixed(1)} pp from V2`, "not significant (Holm p = 0.50)", "#ffb38a", "middle");
+    // Each planned paired test = a numbered connector between the two cells it compares + a result card.
+    // Solid = significant after Holm; dashed = not significant. Card text uses text inks, not series colours.
+    const q = k => F[k].quote.split("|").map(s => s.trim());
+    const holm = k => { const p = q(k)[9]; return p === "0.0000" ? "< 0.0001" : "= " + (+p < 0.01 ? (+p).toFixed(4) : (+p).toFixed(2)); };
+    const sig = k => +q(k)[9] < 0.05;
+    const gx = S("linearGradient", {id: "gArcX", gradientUnits: "userSpaceOnUse", x1: pos["R0-V0"].x, x2: pos["R1-V0"].x, y1: 0, y2: 0}, defs);
+    S("stop", {offset: 0, "stop-color": "#2563EB"}, gx); S("stop", {offset: 1, "stop-color": "#EA580C"}, gx);
+    const tests = [
+      {a: "R0-V0", b: "R1-V0", dxa: 14, dxb: -16, apex: 168, color: "url(#gArcX)", solid: "#334155", k: "t_agent", title: "the agent vs RAG"},
+      {a: "R0-V0", b: "R0-V2", dxa: -14, dxb: 0, apex: 122, color: "#2563EB", solid: "#2563EB", k: "t_v2_r0", title: "V2 on RAG", cap: true},
+      {a: "R1-V0", b: "R1-V2", dxa: 16, dxb: 0, apex: 78, color: "#EA580C", solid: "#EA580C", k: "t_v2_r1", title: "V2 on the agent", cap: true},
+    ];
+    const r = 14, CX = 1170, CWd = 510;
+    tests.forEach((t, i) => {
+      const A = pos[t.a], Bp = pos[t.b], g = S("g", {class: "anno f arcg"}, svg), id = "arcM" + i, c = q(t.k);
+      if (t.cap) { const top = y(Bp.val), base = y(A.val);
+        S("rect", {x: Bp.bx, y: top, width: bw, height: Math.max(2, base - top), fill: "url(#gHatch)", "pointer-events": "none"}, g);
+        S("line", {x1: Bp.bx - 6, x2: Bp.bx + bw + 6, y1: base, y2: base, stroke: "#0B1220", "stroke-width": 2, "stroke-dasharray": "6 5", opacity: .6}, g); }
+      const ax = A.x + t.dxa, bx = Bp.x + t.dxb, ay = A.top - (i === 2 ? 12 : 0), by = Bp.top - 6, dir = bx > ax ? 1 : -1;
+      const d = `M${ax},${ay} V${t.apex + r} Q${ax},${t.apex} ${ax + dir * r},${t.apex} H${bx - dir * r} Q${bx},${t.apex} ${bx},${t.apex + r} V${by}`;
+      const cn = S("g", {class: "conn"}, g);   // connector: hidden once a later test is shown
+      const m = S("mask", {id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H}, cn);
+      S("path", {d, fill: "none", stroke: "#fff", "stroke-width": 16, pathLength: 1, class: "draw"}, m);
+      S("path", {d, fill: "none", stroke: t.color, "stroke-width": 3.5, "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": sig(t.k) ? "none" : "10 8", mask: `url(#${id})`, "pointer-events": "none"}, cn);
+      S("circle", {cx: ax, cy: ay, r: 6, fill: t.solid, stroke: "#fff", "stroke-width": 2.5}, cn);
+      S("path", {d: `M${bx - 9},${by - 12} L${bx},${by + 4} L${bx + 9},${by - 12} Z`, fill: t.solid, class: "head"}, cn);
+      const mx = (ax + bx) / 2;
+      S("circle", {cx: mx, cy: t.apex, r: 17, fill: t.solid, stroke: "#fff", "stroke-width": 3, class: "badge"}, cn);
+      S("text", {x: mx, y: t.apex + 7, "text-anchor": "middle", style: "font-size:19px;font-weight:800;fill:#fff"}, cn).textContent = i + 1;
+      // result card
+      const cy = 150 + i * 138, card = S("g", {class: "card-in"}, g);
+      S("rect", {x: CX, y: cy, width: CWd, height: 122, rx: 18, fill: "#fff", stroke: t.solid, "stroke-width": sig(t.k) ? 2.5 : 2, "stroke-dasharray": sig(t.k) ? "none" : "8 6", style: "filter:drop-shadow(0 6px 14px rgba(16,24,40,.08))"}, card);
+      S("circle", {cx: CX + 34, cy: cy + 40, r: 17, fill: t.solid}, card);
+      S("text", {x: CX + 34, y: cy + 47, "text-anchor": "middle", style: "font-size:19px;font-weight:800;fill:#fff"}, card).textContent = i + 1;
+      S("text", {x: CX + 64, y: cy + 52, style: "font-size:36px;font-weight:800;fill:#0B1220"}, card).textContent = `+${v(t.k).toFixed(1)} pp`;
+      S("text", {x: CX + 240, y: cy + 50, style: "font-size:22px;font-weight:700;fill:#0B1220"}, card).textContent = t.title;
+      S("text", {x: CX + 34, y: cy + 86, style: "font-size:18px;font-weight:600;fill:#475569"}, card).textContent = `${c[1]} · ${c[7]} fixed · ${c[6]} broken`;
+      S("text", {x: CX + 34, y: cy + 110, style: "font-size:18px;font-weight:700;fill:#0B1220"}, card).textContent = `${sig(t.k) ? "significant" : "not significant"} · Holm p ${holm(t.k)}`;
+      if (i === 2) { const v1a = q("t_v1_r0"), v1b = q("t_v1_r1");
+        const fn = S("text", {x: CX + 4, y: 150 + 3 * 138 + 6, class: "card-in", style: "font-size:18px;font-weight:600;fill:#475569"}, g);
+        S("tspan", {x: CX + 4}, fn).textContent = `V1 self-check: ${v1a[5].split(" ")[0]} pp on RAG, ${v1b[5].split(" ")[0]} pp on the agent,`;
+        S("tspan", {x: CX + 4, dy: 24}, fn).textContent = "neither significant"; }
+    });
   },
 
   same(slide) {
     const svg = slide.querySelector("#euler"); svg.innerHTML = "";
     // From the paired test R0-V2 -> R1-V2: | A→B | n | A correct | B correct | diff | A only | B only | ...
     const c = F.t_same.quote.split("|").map(x => x.trim());
-    const nR0 = +c[3], nR1 = +c[4], onlyR0 = +c[6], onlyR1 = +c[7];
-    const big = Math.sqrt(nR1) * 26, small = Math.sqrt(nR0) * 26, cx = 300, cy = 280, ix = cx - big + small + 8;
-    const outer = S("circle", {cx, cy, r: 0, fill: "rgba(231,102,36,.16)", stroke: "var(--r1)", "stroke-width": 3}, svg);
-    const inner = S("circle", {cx: ix, cy, r: 0, fill: "rgba(51,140,237,.28)", stroke: "var(--r0)", "stroke-width": 3}, svg);
-    setTimeout(() => outer.setAttribute("r", big), 120); setTimeout(() => inner.setAttribute("r", small), 650);
-    const t = (x, y, s, txt, fill = "#eef2fa", w = 750, anchor = "middle") => { const e = S("text", {x, y, "text-anchor": anchor, style: `font-size:${s}px;font-weight:${w};fill:${fill}`}, svg); e.textContent = txt; return e; };
-    t(ix, cy - 4, 60, String(nR0)); t(ix, cy + 32, 20, "right with both", "#c9d2e6", 600);
-    S("line", {x1: cx + big - 40, y1: cy, x2: cx + big + 26, y2: cy, stroke: "#c9d2e6", "stroke-width": 2}, svg);
-    t(cx + big + 34, cy + 6, 52, "+" + onlyR1, "#ffb38a", 780, "start"); t(cx + big + 34, cy + 38, 19, "only agent + V2", "#c9d2e6", 600, "start");
-    t(cx, 28, 23, `${onlyR0} questions right only with RAG + V2`, "#53c556", 700);
-    t(cx + 30, cy + big + 46, 20, "questions answered correctly: R1-V2 (orange) contains R0-V2 (blue)", "#9aa6bf", 600);
-    const hit = S("circle", {cx, cy, r: big, fill: "transparent"}, svg);
-    hover(hit, "R0-V2 vs R1-V2", `R0-V2 correct: ${nR0} · R1-V2 correct: ${nR1}<br>Only R0-V2: ${onlyR0} · only R1-V2: ${onlyR1}`);
+    const N = +c[2], nR0 = +c[3], nR1 = +c[4], onlyR0 = +c[6], onlyR1 = +c[7];
+    const both = nR0 - onlyR0, neither = N - both - onlyR0 - onlyR1;
+    // 107-square waffle: one square per test question, grouped by outcome (not question order).
+    const cats = [
+      {n: both, fill: "#2563EB", name: "right with both", tip: "Right with RAG + V2 and with agent + V2"},
+      {n: onlyR1, fill: "#EA580C", name: "only agent + V2", tip: "Right only with agent + V2"},
+      {n: onlyR0, fill: "#FFFFFF", line: "#2563EB", name: "only RAG + V2", tip: "Right only with RAG + V2"},
+      {n: neither, fill: "#E2E8F0", name: "right with neither", tip: "Wrong with both"},
+    ];
+    const cols = 18, cell = 34, g = 6, X0 = 20, Y0 = 130;
+    const t = (x, y, s, txt, fill = "#0B1220", w = 750, anchor = "start") => { const e = S("text", {x, y, "text-anchor": anchor, style: `font-size:${s}px;font-weight:${w};fill:${fill}`}, svg); e.textContent = txt; return e; };
+    t(X0, 40, 23, `${onlyR0} questions right only with RAG + V2`, "#0B1220", 700);
+    t(X0, 72, 19, `R0-V2 vs R1-V2 on the same ${N} test questions · one square per question`, "#475569", 600);
+    const big = t(X0, 118, 40, "", "#0B1220", 800);
+    let idx = 0;
+    cats.forEach((ct, ci) => {
+      for (let j = 0; j < ct.n; j++, idx++) {
+        const col = idx % cols, row = Math.floor(idx / cols), x = X0 + col * (cell + g), yy = Y0 + row * (cell + g);
+        const sq = S("rect", {x, y: yy, width: cell, height: cell, rx: 6, fill: "#F1F5F9", stroke: "#E2E8F0", "stroke-width": 1, class: "wf"}, svg);
+        sq.style.opacity = 0; sq.style.transformOrigin = `${x + cell / 2}px ${yy + cell / 2}px`; sq.style.transform = "scale(.4)";
+        const appear = (reduce ? 0 : 120 + (col + row) * 28), paint = (reduce ? 0 : 900 + idx * 14 + ci * 260);
+        setTimeout(() => { sq.style.opacity = 1; sq.style.transform = "none"; }, appear);
+        setTimeout(() => { sq.setAttribute("fill", ct.fill); sq.setAttribute("stroke", ct.line || (ct.fill === "#E2E8F0" ? "#CBD5E1" : "#fff")); if (ct.line) sq.setAttribute("stroke-width", 2.5); }, paint);
+        hover(sq, ct.name, ct.tip);
+      }
+    });
+    // running count of squares right with agent + V2
+    const b0 = performance.now() + (reduce ? 0 : 900), bd = reduce ? 1 : (both + onlyR1) * 14 + 520;
+    (function cnt(tm) { const p = Math.max(0, Math.min(1, (tm - b0) / bd)); big.textContent = `${Math.round(nR1 * p)} of ${N} right with agent + V2`; if (p < 1) requestAnimationFrame(cnt); })(performance.now());
+    // legend with direct counts (identity never by color alone)
+    const ly = Y0 + Math.ceil(N / cols) * (cell + g) + 34;
+    cats.forEach((ct, i) => {
+      const x = X0 + (i % 2) * 360, yy = ly + Math.floor(i / 2) * 46;
+      S("rect", {x, y: yy - 20, width: 24, height: 24, rx: 5, fill: ct.fill, stroke: ct.line || (ct.fill === "#E2E8F0" ? "#CBD5E1" : "none"), "stroke-width": ct.line ? 2.5 : 1}, svg);
+      t(x + 36, yy, 24, String(ct.n), "#0B1220", 800); t(x + 36 + (String(ct.n).length * 15) + 12, yy, 20, ct.name, "#334155", 600);
+    });
     // Dumbbells: wrong answers by error type, before -> after. Columns of Figure G-1 (a):
     // | cell | wrong_period | wrong_unit_or_scale | wrong_line_item | arithmetic | retrieval_miss | ...
     const col = (k, i) => +F["err_" + k].quote.split("|")[i].trim();
@@ -682,42 +1210,61 @@ const charts = {
     const d = slide.querySelector("#dumb"), max = 35;
     d.innerHTML = rows.map(([n, a, b, how]) => `<div>${n}<div style="font-size:16px;color:var(--ink-3)">${how}</div></div>
       <div class="track" data-a="${a}" data-b="${b}" title=""><div class="base"></div><div class="seg" style="left:${a / max * 100}%;width:0"></div>
-      <div class="pt" style="left:${a / max * 100}%;background:#6b7690"><span>${a}</span></div><div class="pt b" style="left:${a / max * 100}%;background:var(--good-ink)"><span>${b}</span></div></div>`).join("");
+      <div class="pt" style="left:${a / max * 100}%;background:#64748B"><span>${a}</span></div><div class="pt b" style="left:${a / max * 100}%;background:var(--good-ink)"><span>${b}</span></div></div>`).join("");
     d.querySelectorAll(".track").forEach((tr, i) => hover(tr, rows[i][3], `${rows[i][0]}: <b>${rows[i][1]} → ${rows[i][2]}</b> wrong answers`));
   },
   sameStep(slide) {
     slide.querySelectorAll("#dumb .track").forEach(tr => { const a = +tr.dataset.a, b = +tr.dataset.b, max = 35;
       tr.querySelector(".pt.b").style.left = b / max * 100 + "%";
       const seg = tr.querySelector(".seg"); seg.style.left = b / max * 100 + "%"; seg.style.width = (a - b) / max * 100 + "%";
-      seg.style.background = "linear-gradient(90deg, var(--good-ink), #6b7690)"; });
+      seg.style.background = "linear-gradient(90deg, var(--good-ink), #64748B)"; });
   },
 
   cost(slide) {
     const cells = ["R0-V0", "R0-V1", "R0-V2", "R1-V0", "R1-V1", "R1-V2"];
     const lat = k => +F["cost_" + k].quote.split("|")[2].trim().split(" / ")[0];
-    const hbars = (svg, val, fmt, max, unitNote) => {
-      svg.innerHTML = ""; const W = 800, L = 120, R = 120, rowH = 72, T = 20;
+    const hbars = (svg, val, fmt, max, unitNote, tag) => {
+      svg.innerHTML = ""; const W = 800, L = 120, R = 130, rowH = 72, T = 20;
       const x = q => L + (W - L - R) * q / max;
-      S("line", {x1: L, x2: L, y1: T - 6, y2: T + rowH * 6, class: "axis-line"}, svg);
+      const defs = S("defs", {}, svg);
+      [["r0", "#2563EB", "#7BA3F4"], ["r1", "#EA580C", "#F7A673"]].forEach(([id, c, l]) => {
+        const g = S("linearGradient", {id: `h${tag}${id}`, x1: 0, x2: 1, y1: 0, y2: 0}, defs);
+        S("stop", {offset: 0, "stop-color": c}, g); S("stop", {offset: 1, "stop-color": l}, g); });
+      const hatch = S("pattern", {id: `hh${tag}`, width: 9, height: 9, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"}, defs);
+      S("line", {x1: 0, y1: 0, x2: 0, y2: 9, stroke: "rgba(255,255,255,.85)", "stroke-width": 3.5}, hatch);
+      for (let t = 0; t <= max; t += 10) {
+        S("line", {x1: x(t), x2: x(t), y1: T, y2: T + rowH * 6 + 14, class: t ? "grid-line" : "axis-line"}, svg);
+        S("text", {x: x(t), y: T + rowH * 6 + 40, "text-anchor": "middle", class: "tick"}, svg).textContent = t; }
+      const ease = p => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);
       cells.forEach((k, i) => {
-        const yy = T + i * rowH + (i >= 3 ? 14 : 0), r = k.slice(0, 2).toLowerCase(), q = val(k);
-        S("text", {x: L - 16, y: yy + 34, "text-anchor": "end", class: "tick", style: "font-size:20px;fill:#c9d2e6;font-weight:650"}, svg).textContent = k;
-        const bar = S("rect", {x: L, y: yy + 10, height: 40, width: 0, rx: 4, fill: `var(--${r})`, class: "bar"}, svg);
-        setTimeout(() => bar.setAttribute("width", Math.max(4, x(q) - L)), 120 + i * 90);
-        const lab = S("text", {x: x(q) + 12, y: yy + 38, class: "val", style: "font-size:22px"}, svg); lab.textContent = fmt(q);
-        lab.style.opacity = 0; lab.style.transition = "opacity .6s 1s"; setTimeout(() => lab.style.opacity = 1, 30);
-        hover(bar, k, unitNote(k, q));
+        const yy = T + i * rowH + (i >= 3 ? 14 : 0), r = k.slice(0, 2).toLowerCase(), qv = val(k), base = val(k.slice(0, 3) + "V0");
+        S("text", {x: L - 16, y: yy + 38, "text-anchor": "end", class: "tick", style: "font-size:20px;fill:#334155;font-weight:650"}, svg).textContent = k;
+        S("rect", {x: L, y: yy + 12, height: 40, width: W - L - R, rx: 6, fill: "#F1F5F9"}, svg);   // track
+        const bar = S("rect", {x: L, y: yy + 12, height: 40, width: 0, rx: 6, fill: `url(#h${tag}${r})`}, svg);
+        const t0 = performance.now() + 150 + i * 110, full = Math.max(4, x(qv) - L);
+        (function grow(t) { const p = Math.max(0, Math.min(1, (t - t0) / (reduce ? 1 : 1100)));
+          bar.setAttribute("width", Math.max(0, full * (reduce ? 1 : ease(p)))); if (p < 1) requestAnimationFrame(grow); })(performance.now());
+        // the verifier's increment over the same system with no verifier: hatched, with a dashed V0 tick
+        if (!k.endsWith("V0") && qv > base) {
+          const inc = S("rect", {x: x(base), y: yy + 12, height: 40, width: Math.max(2, x(qv) - x(base)), fill: `url(#hh${tag})`}, svg);
+          const tick = S("line", {x1: x(base), x2: x(base), y1: yy + 4, y2: yy + 60, stroke: "#0B1220", "stroke-width": 2, "stroke-dasharray": "4 4"}, svg);
+          [inc, tick].forEach(e => { e.style.opacity = 0; e.style.transition = "opacity .5s"; setTimeout(() => e.style.opacity = 1, reduce ? 0 : 1300 + i * 110); });
+        }
+        const lab = S("text", {x: x(qv) + 12, y: yy + 41, class: "val", style: "font-size:22px"}, svg); lab.textContent = fmt(0);
+        (function c(t) { const p = Math.max(0, Math.min(1, (t - t0) / (reduce ? 1 : 1200))); lab.textContent = fmt(qv * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(c); })(performance.now());
+        const hit = S("rect", {x: L, y: yy + 8, width: W - L, height: 48, fill: "transparent"}, svg);
+        hover(hit, k, unitNote(k, qv));
       });
     };
     hbars(slide.querySelector("#costChart"), k => v("cost_" + k) * 1000, q => "$" + q.toFixed(2), 40,
-      (k, q) => `Estimated <b>$${(q / 1000).toFixed(5)}</b> per question<br>($${q.toFixed(2)} per 1,000)`);
+      (k, q) => `Estimated <b>$${(q / 1000).toFixed(5)}</b> per question<br>($${q.toFixed(2)} per 1,000)`, "c");
     hbars(slide.querySelector("#latChart"), lat, q => q.toFixed(1) + " s", 50,
-      (k, q) => `Median <b>${q.toFixed(2)} s</b> per question, draft plus verification`);
+      (k, q) => `Median <b>${q.toFixed(2)} s</b> per question, draft plus verification`, "l");
     const per1k = k => v("cost_" + k) * 1000, add = (a, b) => (per1k(b) - per1k(a)).toFixed(2);
     const sec = (a, b) => (lat(b) - lat(a)).toFixed(1);
     slide.querySelector("#costNote").innerHTML =
       `<b>V2 adds</b> $${add("R0-V0", "R0-V2")} (RAG) and $${add("R1-V0", "R1-V2")} (agent) per 1,000 questions, and ` +
-      `${sec("R0-V0", "R0-V2")} s / ${sec("R1-V0", "R1-V2")} s per question. ` +
+      `${sec("R0-V0", "R0-V2")} s / ${sec("R1-V0", "R1-V2")} s per question. <span style="color:var(--ink-2)">Hatched end of a bar = what its verifier adds over V0.</span> ` +
       `<span style="color:var(--ink-2)">Self-check (V1) costs more than V2 and fixed almost nothing.</span>`;
   },
 
@@ -784,13 +1331,14 @@ function chrome() {
 function notes() {
   const s = slides[cur], n = document.getElementById("notes");
   const el = (Date.now() - started) / 1000, sl = (Date.now() - slideStart) / 1000, fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-  n.querySelector(".meta").innerHTML = `<span>Slide <b>${cur + 1}</b></span><span>Target <b>${s.dataset.time}s</b></span><span>On this slide <b>${fmt(sl)}</b></span><span>Total <b>${fmt(el)}</b> of 10:00</span><span>T resets the timer</span>`;
+  n.querySelector(".meta").innerHTML = `<span>Slide <b>${cur + 1}</b></span><span>Target <b>${s.dataset.time}s</b></span><span>On this slide <b>${fmt(sl)}</b></span><span>Total <b>${fmt(el)}</b> of ${fmt(slides.reduce((a, x) => a + +x.dataset.time, 0))}</span><span>T resets the timer</span>`;
   n.querySelector(".body").textContent = (s.querySelector(".notes") || {}).textContent || "";
 }
 setInterval(() => { if (document.getElementById("notes").classList.contains("open")) notes(); }, 1000);
 
 addEventListener("keydown", e => {
   const k = e.key;
+  if ((k === "Enter" || k === " ") && e.target.closest && e.target.closest("a, button")) return;   // let links and buttons work from the keyboard
   if (["ArrowRight", "PageDown", " ", "Enter"].includes(k)) { e.preventDefault(); next(); }
   else if (["ArrowLeft", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); prev(); }
   else if (k === "Home") show(0); else if (k === "End") show(slides.length - 1);

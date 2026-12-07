@@ -48,12 +48,12 @@ def test_every_fact_used_on_a_slide_exists() -> None:
     assert used <= set(FACTS), used - set(FACTS)
 
 
-def test_talk_is_ten_minutes() -> None:
+def test_talk_length() -> None:
     main = re.findall(
         r'<section class="slide" data-section="(?!Backup)[^"]*"[^>]*data-time="(\d+)"', DECK
     )
-    assert len(main) == 15
-    assert sum(map(int, main)) == 600
+    assert len(main) == 18
+    assert sum(map(int, main)) == 710
 
 
 def test_worked_example_matches_the_saved_answer() -> None:
