@@ -367,3 +367,4 @@ One line per merged PR or completed session, newest at the bottom: `YYYY-MM-DD �
 - 2026-12-06 · Pratosh Karthikeyan · P11.4 · animated web presentation in presentation/ with fact-checked numbers and a Pages workflow; in review · branch project-presentation
 - 2026-12-07 · Rahul Vishnuvardhana · P11.4 · team deck updated to 18 slides / 12 minutes (RQ2 results, limitations and future work with references, discussion answers, animated results charts); tests/test_presentation.py updated to 18 slides / 710 s · branch team-deck-update
 - 2026-12-07 · Rahul Vishnuvardhana · P11.4 · demo video page for GitHub Pages (presentation/demo.html, demo.webm 2.5 MB, demo-poster.jpg), linked from slide 18; the binary needs team approval before merge · branch team-deck-update
+- 2026-12-07 · Rahul Vishnuvardhana · P11.4 · worked example (slide 9) plays at 0.8x with a Pause / Continue button and the P key; tests/test_presentation.py unchanged (89 passed) · branch example-pause-speed
