@@ -3,50 +3,68 @@
 ### When does verification help? Agentic retrieval vs grounded verification over SEC filings
 
 [![CI](https://github.com/pratox1112/finqa-verify/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pratox1112/finqa-verify/actions/workflows/ci.yml)
-
-**Model and serving**
-![Qwen3.8-27B](https://img.shields.io/badge/model-Qwen3.8--27B-6F42C1)
-![vLLM](https://img.shields.io/badge/serving-vLLM%200.32-30A2FF)
-![Groq](https://img.shields.io/badge/pilot-Groq-F55036)
-![Slurm](https://img.shields.io/badge/cluster-Slurm%20%C2%B7%20A100-4B8BBE)
-
-**Agents and verification**
-![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?logo=langchain&logoColor=white)
-![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?logo=langgraph&logoColor=white)
-![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white)
-![Langfuse](https://img.shields.io/badge/tracing-Langfuse-0A0A0A)
-![asteval](https://img.shields.io/badge/calculator-asteval-555555)
-
-**Retrieval and data**
-![ChromaDB](https://img.shields.io/badge/vector%20store-ChromaDB-FF6446)
-![BGE](https://img.shields.io/badge/embeddings-bge--base--en--v1.5-FFD21E?logo=huggingface&logoColor=black)
-![FinanceBench](https://img.shields.io/badge/benchmark-FinanceBench-2E7D32)
-![SEC EDGAR](https://img.shields.io/badge/filings-SEC%20EDGAR%20%2B%20XBRL-003366)
-![edgartools](https://img.shields.io/badge/edgartools-003366)
-
-**Demo**
-![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
-![MCP](https://img.shields.io/badge/MCP-server-000000)
-![yfinance](https://img.shields.io/badge/market%20data-yfinance-720E9E)
-
-**Engineering**
+![Model](https://img.shields.io/badge/model-Qwen3.8--27B-6F42C1)
+![Benchmark](https://img.shields.io/badge/benchmark-FinanceBench-2E7D32)
+![Filings](https://img.shields.io/badge/filings-SEC%20EDGAR%20%2B%20XBRL-003366)
 ![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![uv](https://img.shields.io/badge/uv-DE5FE9?logo=uv&logoColor=white)
-![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white)
-![Ruff](https://img.shields.io/badge/Ruff-D7FF64?logo=ruff&logoColor=black)
-![mypy](https://img.shields.io/badge/mypy-checked-2A6DB2)
-![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 
-This is research code for numerical question answering over SEC filings. It uses the FinanceBench benchmark and one model, Qwen3.8-27B. It asks two questions:
+**[Demo video](https://pratox1112.github.io/finqa-verify/demo.html)** · **[Presentation](https://pratox1112.github.io/finqa-verify/)** · **[Results](docs/RESULTS_GRID.md)** · **[Worked examples](docs/EXAMPLES_GRID.md)** · **[Decision log](docs/DECISIONS.md)**
 
-- **RQ1:** do agentic retrieval and grounded verification fix the *same* numerical errors? A 2 × 3 grid crosses retrieval (R0 single-shot RAG, R1 agent) with verification (V0 none, V1 self-check, V2 grounded). A separate 2 × 2 separates the agent from its calculator.
-- **RQ2:** what happens when sources conflict? RQ2a uses real restatements: two truthful filings that report different values. RQ2b scales the numbers in the evidence the model sees, to test whether it follows the excerpt or its memory.
+Ask an LLM a numerical question about a company's 10-K and it can answer with total confidence and still be wrong: the wrong fiscal year, the wrong line item, or a figure off by a factor of a million. Two remedies are popular. One lets the model **search like an agent**. The other **checks every number** it writes against the filing. Papers usually test one or the other. We tested both, and crossed them, with the same model, the same questions and the same saved drafts, to answer one question: **do they fix the same errors?**
 
-Correctness is always scored against FinanceBench gold answers. The verifiers and XBRL never decide whether an answer is right.
+## TL;DR
 
-## Results at a glance
+On 107 FinanceBench test questions, with one frozen open model (Qwen3.8-27B):
 
-**Agentic retrieval does most of the work.** Grounded verification adds a large, significant gain to single-shot RAG. On top of the agent its gain is small and not significant. Self-checking adds almost nothing.
+1. **Retrieval is the bigger lever.** An agent that plans its own searches (and has a calculator) lifts accuracy from **30.8% to 71.0%** (+40.2 pp, Holm p < 0.001); the search alone accounts for +35.5 to +38.3 pp.
+2. **Checking every number helps most where retrieval is weak.** Grounded verification adds **+14.0 pp** to single-shot RAG (15 answers fixed, 0 broken, Holm p = 0.0004), but only +3.7 pp on top of the agent (not significant).
+3. **Asking the model to check itself does almost nothing.** An LLM self-check changed 1 of 214 outcomes.
+4. **The model trusts whatever it reads.** With every number in its evidence scaled by 1.2, it followed the altered excerpt in 93–95% of generated questions and its memory in none. The verifier flagged 97% of the lookups that followed the altered excerpt (141/145) but restored the true figure in fewer than half.
+5. **Restated figures stay invisible.** When two filings truthfully disagree, the agent gives the original figure in 36 of 39 questions and the restated one in none.
+
+## The problem in one example
+
+> **Amazon, FY2019 net income.** Gold answer: $11,588 million.
+>
+> Both systems wrote *"$11,588 million"*. A reader would call that correct. But the number they stored was `11588` USD, a million times too small. The grounded verifier caught it twice: the cited-text check (*"11588 USD is not stated in … table in units of 1e+06"*) and the XBRL check (*"net_income FY2019 is 1.1588e+10 USD, not 11588"*). One revision fixed it. ([worked example 9](docs/EXAMPLES_GRID.md))
+
+A person skimming the answer never sees this error; a spreadsheet that reads the number always does. That is why every number here is a structured claim that can be checked, and why correctness is scored against FinanceBench gold, never by a verifier.
+
+## Research questions
+
+- **RQ1.** Do agentic retrieval and grounded verification fix the *same* numerical errors or *different* ones, and what does each cost?
+- **RQ2.** What happens when evidence conflicts: **(a)** in natural *restatements*, where a later filing revises a figure, and **(b)** under *controlled perturbation*, where the numbers in the retrieved excerpt are changed?
+
+## How it works
+
+![Pipeline: an offline index of 819 SEC filings and XBRL facts; a question goes to one of three generators (closed-book S0, single-shot RAG R0, LangGraph agent R1), which writes a structured draft of claims; three verifiers (none, LLM self-check, grounded checks) read the same saved drafts; the answer is scored only against FinanceBench gold.](docs/assets/readme_pipeline.png)
+
+- **One frozen setup.** Every system uses Qwen3.8-27B (pinned revision, temperature 0, thinking off), frozen prompts and a frozen split: 20 dev questions for prompt work, 107 held-out test questions never used for prompt work.
+- **Three generators.** **S0** answers from memory (a contamination check). **R0** is a simple single-shot RAG baseline: one filtered search returns the top 5 tables plus 1 text chunk. **R1** is a LangGraph agent that resolves the company, searches, fetches filings and calculates, for at most 8 steps.
+- **Every number is a claim.** Each draft lists its numbers with value, unit, period, metric, the chunks it cites and, for derived values, the arithmetic that produced them.
+- **Three verifiers on the same saved drafts,** so any difference between them comes from verification alone. **V0** changes nothing. **V1** asks the same model whether each claim is supported. **V2** runs three deterministic checks on every claim and sends most failures back for revision, at most twice:
+
+| V2 check | A claim passes when | Built to catch |
+|---|---|---|
+| Cited text | a number in a chunk it cites matches within 1% (the table's stated scale is enforced for dollar amounts) | invented or mis-scaled quotes |
+| XBRL | the value matches a figure the company itself reported to the SEC for that period | wrong period, line item or scale |
+| Recomputation | a derived value equals its expression on its inputs | arithmetic slips |
+
+## Experimental design
+
+| Study | Design | Questions |
+|---|---|---|
+| RQ1 grid | 2 × 3: retrieval (R0, R1) × verification (V0, V1, V2), nine planned paired McNemar tests with Holm correction | 107 FinanceBench test |
+| Calculator ablation | 2 × 2: retrieval × calculator, to separate the agent's search from its calculator | 107 FinanceBench test |
+| RQ2a restatements | figures two filings report differently (at least 5% apart), found in XBRL; R1 with V0 and V2 | 39 templated |
+| RQ2b perturbation | every amount in R0's excerpt × 1.2, against an unchanged control and closed-book recall | 155 lookups + 102 calculations (templated), 14 FinanceBench |
+| Planted errors | the verifiers on hand-made drafts with one known error each | 23 (18 errors, 5 controls) |
+
+## Results
+
+![Left: accuracy with bootstrap 95% CIs for the six grid cells; R0 rises from 30.8% to 44.9% with V2, R1 from 71.0% to 74.8%; closed-book S0 is 16.8%. Right: rule-based error types of incorrect answers per cell.](docs/assets/readme_results.png)
+
+*(a) Accuracy with bootstrap 95% CIs; gains are relative to V0 on the same drafts, with Holm-corrected McNemar p. (b) Rule-based error types of incorrect answers (refusals and failed generations excluded). The rule overcounts retrieval misses; see the caveats below.*
 
 All RQ1 numbers come from the 107 FinanceBench test questions, scored strictly against gold answers. Brackets are bootstrap 95% CIs.
 
@@ -62,9 +80,31 @@ All RQ1 numbers come from the 107 FinanceBench test questions, scored strictly a
 | Run-to-run stability | Three reruns without the cache give identical scores | R1-V0 70.0%, R1-V2 75.0% on the 40-question subset; SD 0.0 pp | [RESULTS_VARIANCE.md](docs/RESULTS_VARIANCE.md) |
 | **RQ2a:** two filings disagree | The agent gives the original figure, never the restatement; V2 doesn't change that and rejects no true claim | 36/39 original, 0 restated, 3 neither (V0 and V2 alike); V2 false rejections 0/58 | [RESULTS_RQ2.md](docs/RESULTS_RQ2.md) |
 | **RQ2b:** evidence changed ×1.2 | The model follows the excerpt, never its memory | Follows the excerpt: lookups 93.5%, calculations 95.1%, FinanceBench 13/14. Answers from memory: 0 in every part | [RESULTS.md](docs/RESULTS.md#rq2b-controlled-perturbation-p76-gate-7) |
-| **RQ2b:** does V2 catch it? | Usually catches the change, but often can't fix it | Catches the answer: lookups 97.2%, FinanceBench 7/13. Calculations: 0/97 on the answer, 97/97 on an input. Restores the filing value: 65/145 lookups, 40/97 calculations | [RESULTS.md](docs/RESULTS.md#rq2b-controlled-perturbation-p76-gate-7) |
+| **RQ2b:** does V2 catch it? | Usually catches the change, but often can't fix it | Catches the answer: lookups 141/145 (97.2%), FinanceBench 7/13. Calculations: 0/97 on the answer, 97/97 on an input. Restores the filing value: 65/145 lookups, 40/97 calculations | [RESULTS.md](docs/RESULTS.md#rq2b-controlled-perturbation-p76-gate-7) |
 
-Caveats are listed in each results file. The claim-level error types rest on AI labels with no human validation. The RQ2b FinanceBench part has only 14 questions. Every result comes from a single model.
+### Three questions, three different fixes
+
+The two remedies differ in *kind*, and single questions show it best (all from [docs/EXAMPLES_GRID.md](docs/EXAMPLES_GRID.md)):
+
+| Question (gold) | What went wrong | Who fixed it |
+|---|---|---|
+| Corning FY2020 days payable outstanding (63.86) | R0 wrote the right formula, `365 * c3 / (c4 + c7)`, but claimed **52.44** | **V2's recomputation** flagged *"= 63.8634, not 52.44"* and after two revisions it returned 63.86. V1 kept 52.44. The agent was right from the start. |
+| American Water Works FY2022 working capital (−$1,561M) | R0's answer said its excerpts held no balance sheet | **Only retrieval.** The agent found it and answered −$1,561M; V2 made no revision. |
+| Netflix FY2015 EBITDA margin (5.4%) | Both arms counted content amortization as D&A and answered **56.8%** | **Nobody.** Every input is in the filing and the arithmetic is right, so grounded checks cannot see a wrong definition. |
+
+**What this means.** The agent finds evidence that single-shot retrieval misses; the verifier repairs claims once evidence is in hand. On this model, though, the agent rarely makes the slips the verifier catches, so in *effect* the two overlap. If you can only afford one, invest in retrieval first; grounded checks are a cheap addition (about $0.80–1.40 per thousand questions, estimated at Groq list price) that broke no correct answer, and they pay off most where retrieval is weakest.
+
+## What we can't claim
+
+- **One model, one benchmark.** Every result is for Qwen3.8-27B on 107 test questions, so intervals are wide (about ±9 pp); a stronger model could shift the balance.
+- **The text-answer judge** is the same model, not validated against human labels.
+- **AI-assisted labels.** Claim labels, the gold-errata review and the RQ2a conflict kinds come from AI annotators, with human sign-off only for the errata.
+- **The rule-based error types are coarse.** Wrong period, line item and company never fire in our grid, so their cases fall to "retrieval miss" or "other"; the arithmetic rule mislabels some percent results. These affect error *types*, never correctness.
+- **Some V2 fixes repair only a stored claim,** as in the Amazon example, and V2's feedback quotes the XBRL value, which a revision can adopt. Our accuracy counts do not separate these cases.
+- **R0 is a deliberately simple baseline** (the gold page reached its context for 27 of 106 questions, by a 60% word-4-gram overlap test), which widens the retrieval gap; and V2's gain on the agent rests on only four discordant pairs.
+- **The agent as built:** its search tool's example ID is 3M's, and 13 of 107 traces searched with it ([worked example 8](docs/EXAMPLES_GRID.md)). The frozen arm was not changed.
+
+Each results file lists its own caveats.
 
 ## Contents
 
@@ -76,7 +116,9 @@ Caveats are listed in each results file. The claim-level error types rest on AI 
 6. [Demo](#demo)
 7. [Presentation](#presentation)
 8. [Checks](#checks)
-9. [Project documents](#project-documents)
+9. [Repository map](#repository-map)
+10. [Project documents](#project-documents)
+11. [Team](#team)
 
 ## Setup
 
@@ -288,6 +330,32 @@ uv run pytest -m "not integration"    # unit tests
 uv run pytest -m integration          # tests that call external services (EDGAR, Hugging Face, yfinance, the model)
 ```
 
+## Repository map
+
+```text
+src/finqa/
+├── ingestion/    EDGAR download, parsing, section-aware chunking, the Chroma index, XBRL facts
+├── generators/   S0 closed-book, R0 single-shot RAG, R1 LangGraph agent
+├── tools/        company resolver, filing search, filing fetch, calculator, MCP market data (demo only)
+├── verifiers/    V0 none, V1 self-check, V2 grounded checks, number normalization
+├── eval/         runner, scoring against gold, statistics, error types, reports
+├── rq2/          restatement detection, perturbation, RQ2 runs and analysis
+├── prompts/      frozen prompts
+├── demo/         the Streamlit demo's saved-answer bundle, live mode and views
+├── llm.py        every model call: caching, retries, rate limits, logging
+└── schemas.py    the frozen data contracts (drafts, claims, verdicts)
+configs/          every experiment setting: model, grid cells, ablations, RQ2, variance
+data/             small curated files: the frozen split, scope, company list, RQ2 question sets
+docs/             results, worked examples, decision log, labeling protocol, implementation guide
+app/              Streamlit demo entry point
+annotation/       labeling guidelines
+report/           midterm report (LaTeX)
+reports/          RQ2b perturbation reports
+presentation/     the web presentation and demo video (published on GitHub Pages)
+scripts/          Slurm and rented-GPU serving, labels, planted errors, checks
+tests/            unit tests (no network) and integration tests
+```
+
 ## Project documents
 
 - [ROADMAP.md](ROADMAP.md): tasks, acceptance criteria, gates
@@ -295,5 +363,64 @@ uv run pytest -m integration          # tests that call external services (EDGAR
 - [docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md): how each part is built
 - [docs/DECISIONS.md](docs/DECISIONS.md): every design decision, with date, who and why
 - [docs/LABELING_PROTOCOL.md](docs/LABELING_PROTOCOL.md): scoring and error-type rules
+- [docs/EXAMPLES_GRID.md](docs/EXAMPLES_GRID.md): worked examples behind the grid's error types
 - [data/SCOPE.md](data/SCOPE.md): what is in and out of scope, with counts
 - [CONTRIBUTING.md](CONTRIBUTING.md): branching, pull requests, shared artifacts
+
+<details>
+<summary><b>Tech stack</b></summary>
+
+**Model and serving**
+![Qwen3.8-27B](https://img.shields.io/badge/model-Qwen3.8--27B-6F42C1)
+![vLLM](https://img.shields.io/badge/serving-vLLM%200.32-30A2FF)
+![Groq](https://img.shields.io/badge/pilot-Groq-F55036)
+![Slurm](https://img.shields.io/badge/cluster-Slurm%20%C2%B7%20A100-4B8BBE)
+
+**Agents and verification**
+![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?logo=langchain&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?logo=langgraph&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white)
+![Langfuse](https://img.shields.io/badge/tracing-Langfuse-0A0A0A)
+![asteval](https://img.shields.io/badge/calculator-asteval-555555)
+
+**Retrieval and data**
+![ChromaDB](https://img.shields.io/badge/vector%20store-ChromaDB-FF6446)
+![BGE](https://img.shields.io/badge/embeddings-bge--base--en--v1.5-FFD21E?logo=huggingface&logoColor=black)
+![FinanceBench](https://img.shields.io/badge/benchmark-FinanceBench-2E7D32)
+![SEC EDGAR](https://img.shields.io/badge/filings-SEC%20EDGAR%20%2B%20XBRL-003366)
+![edgartools](https://img.shields.io/badge/edgartools-003366)
+
+**Demo**
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-server-000000)
+![yfinance](https://img.shields.io/badge/market%20data-yfinance-720E9E)
+
+**Engineering**
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![uv](https://img.shields.io/badge/uv-DE5FE9?logo=uv&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white)
+![Ruff](https://img.shields.io/badge/Ruff-D7FF64?logo=ruff&logoColor=black)
+![mypy](https://img.shields.io/badge/mypy-checked-2A6DB2)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
+
+</details>
+
+## Team
+
+Dheepak Karan Elumalai Santhakumari · Mohammed Ibrahim · Pratosh Karthikeyan · Rahul Vishnuvardhana · Shubh Bharatkumar Panchal
+
+EECE5668 Large Language Models, Northeastern University, Fall 2026. Who built what is recorded task by task in [PROGRESS.md](PROGRESS.md).
+
+### Citing this work
+
+```bibtex
+@misc{finqaverify2026,
+  title        = {When Does Verification Help? Disentangling Agentic Retrieval and Grounded
+                  Verification in Numerical Financial QA},
+  author       = {Elumalai Santhakumari, Dheepak Karan and Ibrahim, Mohammed and Karthikeyan, Pratosh
+                  and Vishnuvardhana, Rahul and Panchal, Shubh Bharatkumar},
+  year         = {2026},
+  howpublished = {\url{https://github.com/pratox1112/finqa-verify}},
+  note         = {EECE5668 course project, Northeastern University}
+}
+```
