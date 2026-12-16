@@ -2,7 +2,7 @@
 
 **When Does Verification Help? Disentangling Agentic Retrieval and Grounded Verification in Numerical Financial QA**
 
-This guide explains **how** to build each part of the project. [`ROADMAP.md`](../ROADMAP.md) lists the tasks and gates, [`PROGRESS.md`](../PROGRESS.md) tracks status, and [`CLAUDE.md`](../CLAUDE.md) tells the AI assistant how to work. Section numbers here (for example §0.4) are referenced from the roadmap, so keep them stable.
+This guide explains **how** to build each part of the project. [`ROADMAP.md`](../ROADMAP.md) lists the tasks and gates, [`PROGRESS.md`](../PROGRESS.md) tracks status, and `CLAUDE.md` (kept locally, not committed; `docs/DECISIONS.md`, 2026-11-01) tells the AI assistant how to work. Section numbers here (for example §0.4) are referenced from the roadmap, so keep them stable.
 
 ---
 
@@ -83,9 +83,10 @@ Adjust once the midterm and final dates are confirmed.
 ├── .github/
 │   ├── workflows/ci.yml          # every branch, every PR, post-merge on main
 │   ├── workflows/integration.yml # manual trigger only
+│   ├── workflows/pages.yml       # publishes presentation/ to GitHub Pages
 │   └── CODEOWNERS
-├── .claude/settings.json         # AI assistant permissions (Git/GitHub denied)
-├── CLAUDE.md                     # instructions the AI assistant reads every session
+├── .claude/settings.json         # AI assistant permissions (Git/GitHub denied); local, gitignored
+├── CLAUDE.md                     # instructions the AI assistant reads every session; local, gitignored
 ├── ROADMAP.md  PROGRESS.md  CONTRIBUTING.md  README.md
 ├── configs/
 │   ├── base.yaml
@@ -250,7 +251,7 @@ The same workflow runs on every push to `main`, which is every merge: that's the
 The AI assistant never runs Git or GitHub commands that change state; it writes code and gives humans the commands. Enforced by:
 
 - **`.claude/settings.json`** (kept locally and gitignored since 2026-11-01; each AI assistant user needs a copy): a permissions deny list blocking state-changing Git commands and the `gh` CLI, and an allow list for read-only Git commands (`status`, `diff`, `log`). Check the assistant's current docs for the exact rule syntax. Personal overrides go in the gitignored `.claude/settings.local.json` and must not loosen the deny list.
-- **`CLAUDE.md`** at the repo root, which the AI assistant reads at the start of every session.
+- **`CLAUDE.md`** at the repo root (kept locally and gitignored, like `.claude/`), which the AI assistant reads at the start of every session.
 
 A human creates and reviews both files, since they govern the AI assistant itself.
 
