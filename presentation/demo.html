@@ -20,6 +20,12 @@
   nav a { display: inline-flex; align-items: center; padding: 9px 18px; border-radius: 999px; font-weight: 600; font-size: 15px;
     text-decoration: none; color: var(--blue); background: var(--surface); border: 1px solid var(--line); }
   nav a:hover, nav a:focus-visible { border-color: var(--blue); }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 14px 0 0; }
+  .controls button { font: inherit; font-weight: 600; font-size: 15px; padding: 9px 18px; border-radius: 999px; cursor: pointer;
+    color: var(--blue); background: var(--surface); border: 1px solid var(--line); }
+  .controls button:hover, .controls button:focus-visible { border-color: var(--blue); }
+  .controls .hint { color: var(--ink-2); font-size: 14px; }
+  kbd { font-family: inherit; font-size: 13px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 </style>
 </head>
 <body>
@@ -27,10 +33,15 @@
   <div class="kicker">EECE5668 · Large Language Models · Fall '26 · Demo</div>
   <h1>Demo video: the Streamlit app</h1>
   <p>A silent walkthrough of the demo app (about 54 seconds). It replays saved answers. Nothing in the video calls a model live.</p>
-  <video width="1280" height="720" poster="demo-poster.jpg" controls preload="metadata" playsinline muted aria-describedby="demo-steps">
+  <video id="demo" width="1280" height="720" poster="demo-poster.jpg" controls preload="metadata" playsinline muted aria-describedby="demo-steps">
     <source src="demo.webm" type="video/webm">
     Your browser cannot play this WebM video. <a href="demo.webm">Download it</a> instead.
   </video>
+  <div class="controls">
+    <button type="button" id="toggle" aria-controls="demo">Play</button>
+    <button type="button" id="replay" aria-controls="demo">Replay from start</button>
+    <span class="hint" aria-hidden="true"><kbd>Space</kbd> pause or resume · <kbd>R</kbd> replay</span>
+  </div>
   <ul id="demo-steps">
     <li><b>Ask a question:</b> the live tab. Live answering was off on the recording computer, so the app points to the saved answers.</li>
     <li><b>Explore saved answers, FinanceBench:</b> a question about PayPal, the answer with a badge on each number, the FinanceBench gold answer, and the cited balance sheet with the cited cells highlighted.</li>
@@ -43,5 +54,28 @@
     <a href="https://github.com/pratox1112/finqa-verify">Repository</a>
   </nav>
 </main>
+<script>
+  // Pause, resume and replay: buttons, plus Space and R on the keyboard.
+  const video = document.getElementById("demo");
+  const toggle = document.getElementById("toggle");
+  const replay = document.getElementById("replay");
+  function label() {
+    toggle.textContent = video.ended ? "Replay" : (video.paused ? (video.currentTime > 0 ? "Resume" : "Play") : "Pause");
+  }
+  function playPause() {
+    if (video.ended) { video.currentTime = 0; }
+    if (video.paused) { video.play(); } else { video.pause(); }
+  }
+  function restart() { video.currentTime = 0; video.play(); }
+  toggle.addEventListener("click", playPause);
+  replay.addEventListener("click", restart);
+  ["play", "pause", "ended", "seeked", "loadedmetadata"].forEach((e) => video.addEventListener(e, label));
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const onButton = e.target instanceof HTMLButtonElement;
+    if (e.code === "Space" && !onButton && e.target !== video) { e.preventDefault(); playPause(); }
+    else if (e.key === "r" || e.key === "R") { restart(); }
+  });
+</script>
 </body>
 </html>
