@@ -265,6 +265,10 @@ uv run python -m finqa.rq2.perturb_analysis --perturbed <r0_perturbed run_id> --
 
 ## Demo
 
+[![Demo video: a 54-second silent walkthrough of the Streamlit app (click to play)](presentation/demo-poster.jpg)](https://pratox1112.github.io/finqa-verify/demo.html)
+
+Click the image to play the demo video (about 54 seconds, silent). It replays saved answers; nothing in it calls a model live. The file is [presentation/demo.webm](presentation/demo.webm).
+
 ```bash
 uv run streamlit run app/streamlit_app.py
 ```
